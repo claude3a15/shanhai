@@ -341,7 +341,7 @@ function derive(){
  const c=D[cpath()],pre=cpath()+'/',G=[],St=[],days=[];
  for(const k in D){if(!k.startsWith(pre))continue;const r=k.slice(pre.length).split('/');if(r.length!==2)continue;const o={...D[k],id:r[1]};
   if(r[0]==='groups')G.push(o);else if(r[0]==='students')St.push(o);else if(r[0]==='days')days.push(o)}
- G.sort((a,b)=>(a.order||0)-(b.order||0));St.sort((a,b)=>(+a.no||0)-(+b.no||0)||String(a.name).localeCompare(b.name));
+ G.sort((a,b)=>(a.order||0)-(b.order||0));St.sort((a,b)=>String(a.no).localeCompare(String(b.no),'en',{numeric:true})||String(a.name).localeCompare(b.name));
  const Gm={},Sm={};G.forEach(g=>{Gm[g.id]=g;g.mem=[]});St.forEach(s=>{Sm[s.id]=s;if(Gm[s.gid])Gm[s.gid].mem.push(s)});
  const mult=c?.mult??3,evo=c?.evo||[8,16];
  G.forEach(g=>{const n=g.mem.length,sum=g.mem.reduce((a,s)=>a+(s.exp||0),0);g.contrib=n?Math.round(sum/n*mult):0;g.total=(g.exp||0)+g.contrib;g.L=lvl(g.total);g.stage=g.L>=evo[1]?3:g.L>=evo[0]?2:1;g.lastAct=Math.max(g.last||0,...g.mem.map(s=>s.last||0))});
@@ -492,7 +492,7 @@ function adSet(){const c=V.c,ln=a=>a.map(x=>x.n+' '+x.p).join('\n');
  return `<section class="box"><h3>班別</h3><div class="row"><input id="cName" value="${esc(c.name)}" aria-label="班名"><button class="btn" data-act="cname">改名</button><button class="btn" data-act="mk-class">新增另一班</button><button class="btn" data-act="mk-demo">載入示範班</button><button class="btn sp" data-act="del-class" style="color:var(--bad)">刪除此班</button></div></section>
  <section class="box" style="margin-top:16px"><h3>小組</h3><div class="row" style="margin-bottom:10px"><button class="btn" data-act="add-group">新增一組</button><input id="nG" type="number" min="1" max="12" value="6" style="width:80px" aria-label="組數"><button class="btn" data-act="mk-groups">補足至此組數</button><button class="btn" data-act="shuffle">把未分組學生隨機分組</button></div>
  <div class="chips">${V.G.map(g=>`<span class="chip"><input data-gname="${esc(g.id)}" value="${esc(g.name)}" style="width:110px;min-height:36px" aria-label="組名"> ${g.mem.length}人 <button class="btn sm" data-delg="${esc(g.id)}" aria-label="刪除${esc(g.name)}">×</button></span>`).join('')}</div></section>
- <section class="box" style="margin-top:16px"><h3>學生（${V.St.length} 人）</h3><details><summary>批量加入學生</summary><p class="tiny">每行一位：學號 姓名（例如「12 陳子朗」）。建議只用名字或暱稱，保護私隱。</p><textarea id="bulk"></textarea><button class="btn pri" data-act="add-students">加入</button></details>
+ <section class="box" style="margin-top:16px"><h3>學生（${V.St.length} 人）</h3><details><summary>批量加入學生</summary><p class="tiny">每行一位：學號 姓名（例如「12 陳子朗」或「1C08 陳子朗」）。建議只用名字或暱稱，保護私隱。</p><textarea id="bulk"></textarea><button class="btn pri" data-act="add-students">加入</button></details>
  <div class="scroll"><table><tr><th>學號</th><th>姓名</th><th>小組</th><th>經驗</th><th>靈果</th><th></th></tr>${V.St.map(s=>`<tr><td><input data-sf="no" data-sid="${esc(s.id)}" value="${esc(s.no)}" style="width:64px" aria-label="學號"></td><td><input data-sf="name" data-sid="${esc(s.id)}" value="${esc(s.name)}" style="width:120px" aria-label="姓名"></td><td><select data-sf="gid" data-sid="${esc(s.id)}" aria-label="小組"><option value="">未分組</option>${V.G.map(g=>`<option value="${esc(g.id)}"${g.id===s.gid?' selected':''}>${esc(g.name)}</option>`).join('')}</select></td><td>${s.exp||0}</td><td>${s.gem||0}</td><td><button class="btn sm" data-dels="${esc(s.id)}">刪除</button></td></tr>`).join('')}</table></div></section>
  <section class="box" style="margin-top:16px"><h3>規則設定</h3><p class="tiny">每行一項：名稱 分數。</p>
  <div class="two" style="margin-top:0"><div><label for="t-cls">小組課堂表現</label><textarea id="t-cls">${esc(ln(c.cats.cls))}</textarea><label for="t-task">小組任務</label><textarea id="t-task">${esc(ln(c.cats.task))}</textarea></div><div><label for="t-per">個人加分</label><textarea id="t-per">${esc(ln(c.cats.per))}</textarea></div></div>
@@ -545,8 +545,8 @@ function eggPicker(gid){const seeds=[1,2,3].map(()=>1+rnd(2e9));const g=V.Gm[gid
 function hatch(gid,seed){const gn=gene(seed),E=EL[gn.el];
  openModal(`<h2 style="text-align:center">蛋裂開了！</h2><div class="big pop">${monSVG(seed,1)}</div><p style="text-align:center"><span class="tag" style="--t:${E.t}">${E.zh}屬性</span>　牠叫 <b>${esc(gn.names[0])}</b>${gn.el==='light'||gn.el==='ink'?'　✦ 稀有屬性！':''}</p>
  <div class="row" style="justify-content:center"><input id="hn" placeholder="替牠改個暱稱（可留空）" aria-label="暱稱"><button class="btn pri" data-hatchok="${seed}" data-gid="${esc(gid)}">就是牠了！</button></div>`)}
-function bulkAdd(txt){const lines=txt.split('\n').map(x=>x.trim()).filter(Boolean),ops=[];let n=V.St.reduce((a,s)=>Math.max(a,+s.no||0),0);
- for(const l of lines){const m=l.match(/^(\d+)[\s,，.、]+(.+)$/);const no=m?m[1]:String(++n),name=(m?m[2]:l).slice(0,20);ops.push({path:`${cpath()}/students/s${uid()}`,data:{no,name,gid:'',exp:0,gem:0,stats:{},cards:{},pity:0}})}
+function bulkAdd(txt){const lines=txt.split('\n').map(x=>x.trim()).filter(Boolean),ops=[];let n=V.St.reduce((a,s)=>Math.max(a,parseInt(s.no)||0),0);
+ for(const l of lines){const m=l.match(/^([0-9A-Za-z][0-9A-Za-z-]{0,7})[\s,，.、]+(.+)$/);const no=m?m[1]:String(++n),name=(m?m[2]:l).slice(0,20);ops.push({path:`${cpath()}/students/s${uid()}`,data:{no,name,gid:'',exp:0,gem:0,stats:{},cards:{},pity:0}})}
  if(ops.length){commit(ops);toast(`已加入 ${ops.length} 位學生`)}}
 function shuffle(){const un=V.St.filter(s=>!V.Gm[s.gid]);if(!V.G.length||!un.length)return toast('沒有未分組學生，或還未建立小組');
  const sizes=Object.fromEntries(V.G.map(g=>[g.id,g.mem.length])),ops=[];un.sort(()=>Math.random()-.5).forEach(s=>{const g=V.G.slice().sort((a,b)=>sizes[a.id]-sizes[b.id])[0];sizes[g.id]++;const d=clone(D[PT('s',s.id)]);d.gid=g.id;ops.push({path:PT('s',s.id),data:d})});commit(ops);toast('已隨機分組')}
