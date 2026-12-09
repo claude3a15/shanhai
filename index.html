@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>山海靈獸錄</title>
+<meta name="claude:search" content="山海靈獸錄是一個中文課課室加分遊戲。老師按小組和個人加分，分數用來孵化和養育每組原創的靈獸精靈並令牠們進化，學生用靈果抽成語卡、扭配飾和兌換獎勵。介面像一部紅色掌上遊戲機，玩法類似收集怪獸類遊戲、ClassDojo 和 SparkMyClass。">
+<meta name="shanhai-api" content="https://script.google.com/macros/s/AKfycbxjSoDBofBOPc8gq1FRfY1oV2ukmOKmpHRq_AzvWrfR9d-svnE1ybTbgpddn9M2HnfU/exec">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Press+Start+2P&display=swap">
+<style>
+/* VOICE: 熱鬧可愛的掌上遊戲機，像小學生的收藏卡冊
+   IDEA: 一部紅色掌機：機殼導航 + 螢幕 + 對話框
+   PICTURE: 每組原創靈獸站在屬性色的草地平台上，會呼吸、會睡覺、會進化
+   COLOUR/TYPE: 機殼紅、螢幕白、經驗藍、靈果青；霞鶩文楷標題 + 黑體內文 + 像素數字
+   LAYOUT: 機殼頂欄 → 班級目標 → 精靈卡網格 → 動態；後台為分頁＋底部加分列 */
+:root{color-scheme:light dark;
+--dev:light-dark(#d8352e,#7a1f1b);--dev2:light-dark(#a8231e,#4d100e);--devInk:#fff;
+--bg:light-dark(#edf1f6,#10131b);--card:light-dark(#fff,#1a1f2d);--ink:light-dark(#1c2130,#eef1f8);--mute:light-dark(#5a6278,#a2aac0);
+--bd:light-dark(#252a3a,#c8cee0);--soft:light-dark(#e2e7f0,#252b3d);--soft2:light-dark(#f5f7fb,#141824);
+--exp:#3b8fe8;--gem:#e0663a;--sun:#ffcc33;--ok:#2aa95c;--bad:#e5484d;
+--fh:"LXGW WenKai TC","Kaiti TC","STKaiti","KaiTi",serif;--fb:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;--fn:"Press Start 2P",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 var(--fb);overflow-x:clip;padding-bottom:env(safe-area-inset-bottom,0px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--exp);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* device header */
+header{background:var(--dev);color:var(--devInk);border-bottom:6px solid var(--dev2);position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px)}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px}
+.logo{display:flex;align-items:center;gap:10px;margin-right:auto}
+.lens{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#bfe6ff,#3b8fe8 55%,#1d4f8a);border:3px solid #fff;box-shadow:0 0 0 2px var(--dev2)}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--dev2)}
+.dots i:nth-child(1){background:#ff6b6b}.dots i:nth-child(2){background:#ffd43b}.dots i:nth-child(3){background:#51cf66}
+.logo h1{font:700 30px/1 var(--fh);margin:0;letter-spacing:.04em}
+.status{font-size:14px;opacity:.9;display:block}
+#clsSel{background:var(--dev2);border:2px solid #fff6;color:#fff;border-radius:8px;padding:6px 8px;max-width:200px}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+nav button{flex:none;background:transparent;border:2px solid #fff8;color:#fff;border-radius:999px;padding:6px 16px;font-weight:600;min-height:44px;font-size:18px}
+nav button.on{background:#fff;color:var(--dev2);border-color:#fff}
+main{padding-block:20px 60px}
+h2{font:700 clamp(27px,3.4vw,36px)/1.15 var(--fh);margin:0 0 12px;text-wrap:balance}
+h3{font:700 23px/1.25 var(--fh);margin:0 0 8px}
+.mute{color:var(--mute)}.tiny{font-size:15px;color:var(--mute)}
+.num{font-family:var(--fn);font-size:13px;letter-spacing:.02em}
+/* dialog box */
+.box{background:var(--card);border:3px solid var(--bd);border-radius:12px;box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 5px var(--soft);padding:16px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp{margin-left:auto}
+.btn{background:var(--card);border:2.5px solid var(--bd);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:600;box-shadow:0 3px 0 var(--bd)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--bd)}
+.btn.pri{background:var(--dev);color:#fff;border-color:var(--dev2);box-shadow:0 3px 0 var(--dev2)}
+.btn.gem{background:var(--gem);color:#fff;border-color:#9c3a17;box-shadow:0 3px 0 #9c3a17}
+.fr{display:inline-block;width:.8em;height:.8em;border-radius:50% 50% 50% 0;background:radial-gradient(circle at 35% 35%,#ffd9b8,#ff8a5c 70%);border:1.5px solid #9c3a17;transform:rotate(-45deg);vertical-align:-.05em;margin-right:2px}
+.btn.sm{min-height:40px;padding:4px 12px;font-size:16px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{background:var(--soft2);border:2px solid var(--soft);border-radius:8px;padding:8px 10px;font-size:18px;min-height:46px}
+textarea{width:100%;min-height:130px;font-size:17px}
+label{font-size:16px;color:var(--mute)}
+.bar{height:10px;border-radius:6px;background:var(--soft);border:2px solid var(--bd);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--exp);transition:width .6s}
+.bar.goal i{background:linear-gradient(90deg,var(--sun),#ff9f1c)}
+.tag{display:inline-block;font:700 15px/1 var(--fh);padding:4px 8px;border-radius:6px;color:#fff;background:var(--t,#888);border:2px solid #0003}
+.gemv{color:var(--gem);font-weight:700}
+/* hero goal */
+.goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;margin-bottom:20px}
+.goal .bar{height:16px;grid-column:1/-1}
+/* group cards */
+.gc{background:var(--card);border:3px solid var(--bd);border-radius:14px;overflow:hidden;cursor:pointer;transition:transform .15s;text-align:left;padding:0;display:flex;flex-direction:column}
+.gc:hover{transform:translateY(-3px)}
+.field{position:relative;height:170px;background:linear-gradient(180deg,light-dark(#bfe4ff,#22324f) 0 52%,var(--el) 52% 100%);display:grid;place-items:center;border-bottom:3px solid var(--bd)}
+.field svg{width:150px;height:150px}
+.field .ld{position:absolute;left:10px;top:8px;font:700 17px var(--fh);background:#fffd;color:#1c2130;border-radius:6px;padding:2px 8px;border:2px solid #1c2130}
+.info{padding:12px 14px;display:grid;gap:6px}
+.info .nm{font:700 23px/1.1 var(--fh)}
+.mood{font-size:15px}
+.mon .b{animation:bob 2.6s ease-in-out infinite;transform-origin:60px 112px}
+.mon.zz .b{animation-duration:5s}
+.mon .zt{animation:zz 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px) scale(1.02,.98)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,0)}50%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
+/* feed */
+.feed{display:grid;gap:0}
+.feed li{list-style:none;display:flex;gap:10px;padding:8px 0;border-bottom:1.5px dashed var(--soft);font-size:17px}
+.feed li time{flex:none;color:var(--mute);font-size:15px;width:100px}
+.feed ul{margin:0;padding:0}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-top:20px}
+.stars{display:grid;gap:8px}
+.star{display:flex;align-items:center;gap:10px}
+.star b{font:700 21px var(--fh)}
+.medal{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 17px var(--fh);color:#1c2130;background:var(--sun);border:2px solid var(--bd)}
+/* modal */
+.ov{position:fixed;inset:0;background:#0009;z-index:50;display:grid;place-items:center;padding:16px}
+.sheet{width:min(720px,100%);max-height:calc(100dvh - 32px);overflow:auto;position:relative}
+.x{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:50%;border:2px solid var(--bd);background:var(--card);font-size:20px;line-height:1}
+.toast{font-size:18px;position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;z-index:60;font-weight:600;max-width:90vw}
+/* admin */
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;scrollbar-width:thin}
+.tabs button{flex:none;border:2.5px solid var(--bd);background:var(--card);border-radius:10px;padding:6px 16px;min-height:46px;font-weight:600;font-size:18px}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.gsel{margin-bottom:10px}
+.glab{background:none;border:0;font:700 19px var(--fh);padding:4px 0;min-height:36px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--soft);background:var(--soft2);border-radius:10px;padding:6px 10px;min-height:44px;display:flex;align-items:center;gap:6px}
+.chip small{color:var(--mute);font-size:14px}
+.chip.on{border-color:var(--exp);background:light-dark(#dcecff,#1f3557);box-shadow:0 0 0 2px var(--exp)}
+.dock{position:sticky;bottom:0;background:var(--card);border-top:3px solid var(--bd);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-top:16px;z-index:5}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cat{border:2.5px solid var(--bd);background:var(--soft2);border-radius:10px;padding:6px 12px;min-height:44px;font-weight:600}
+.cat b{color:var(--ok)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px;border-bottom:1.5px solid var(--soft);text-align:left;vertical-align:middle}
+td.c{text-align:center}
+input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--exp)}
+.scroll{overflow-x:auto}
+/* cards (成語) */
+.album{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.card{position:relative;aspect-ratio:3/4;border-radius:10px;border:3px solid var(--rc);background:linear-gradient(160deg,var(--card),color-mix(in srgb,var(--rc) 22%,var(--card)));display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center;max-width:100%}
+.card .ch{font:700 26px/1.15 var(--fh);writing-mode:horizontal-tb;letter-spacing:.06em}
+.card .rr{position:absolute;top:4px;left:6px;font:700 12px var(--fn);color:var(--rc)}
+.card .cnt{position:absolute;top:4px;right:6px;font-size:14px;font-weight:700}
+.card .mn{font-size:13.5px;color:var(--mute);margin-top:6px;line-height:1.35}
+.card.no{border-style:dashed;background:var(--soft2);--rc:var(--soft)}
+.card.no .ch{color:var(--mute);opacity:.5}
+.card.SSR{box-shadow:0 0 14px #f2a10c88}
+.reveal .card{animation:flip .6s both}
+@keyframes flip{from{transform:rotateY(90deg) scale(.7);opacity:0}to{transform:none;opacity:1}}
+.eggs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.egg{background:var(--soft2);border:3px solid var(--soft);border-radius:14px;padding:6px}
+.egg:hover{border-color:var(--exp)}
+.egg svg{width:100%;height:auto;animation:wob 1.8s ease-in-out infinite}
+.egg:nth-child(2) svg{animation-delay:.3s}.egg:nth-child(3) svg{animation-delay:.6s}
+@keyframes wob{0%,70%,100%{transform:rotate(0)}78%{transform:rotate(-7deg)}86%{transform:rotate(7deg)}}
+.pop{animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{transform:scale(.2);opacity:0}}
+.big svg{width:min(260px,70vw);height:auto;display:block;margin:0 auto}
+.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.chain svg{width:100%;height:auto}
+.sil svg{filter:brightness(0);opacity:.35}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{border:2px solid var(--bd);border-radius:999px;padding:5px 14px;font-size:16px;background:light-dark(#fff4c8,#3b3418)}
+.badge.off{opacity:.4;background:var(--soft2);border-style:dashed}
+.pinpad{max-width:320px;margin:20px auto;text-align:center}
+.pinpad input{font-family:var(--fn);text-align:center;font-size:20px;letter-spacing:.3em;width:100%}
+.hatch{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
+.hatch .box{display:grid;gap:8px;justify-items:center;text-align:center}
+.hatch svg{width:120px;height:120px}
+.wheel{font:700 clamp(40px,9vw,80px)/1.1 var(--fh);text-align:center;padding:30px 0;min-height:1.6em}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.kv div{background:var(--soft2);border-radius:10px;padding:8px 12px}
+.kv b{display:block;font:700 26px var(--fh)}
+.empty{text-align:center;padding:40px 16px}
+.empty svg{width:160px;height:160px}
+details summary{cursor:pointer;font-weight:700;padding:6px 0}
+.future{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+.future .box{border-style:dashed}
+@media(max-width:760px){.two{grid-template-columns:1fr}.goal{grid-template-columns:1fr}.feed li time{width:78px}}
+@media(max-width:600px){.dock .cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dock .cat{flex:none}.logo h1{font-size:26px}.field{height:150px}.field svg{width:130px;height:130px}.status{display:none}}
+.codecards{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.codecard{border:2px dashed var(--bd);border-radius:10px;padding:10px;display:grid;gap:2px;justify-items:start}
+.codecard b{font:700 23px var(--fh)}.codecard .code{font-size:18px;letter-spacing:.2em;margin:6px 0}.codecard .tiny{overflow-wrap:anywhere}
+@media print{body>*:not(#modal){display:none!important}body{background:#fff;color:#000}.ov{position:static;background:none;padding:0}.sheet{width:100%;max-height:none;overflow:visible;border:0;box-shadow:none}.x,.noprint{display:none!important}.codecard{break-inside:avoid}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="hd">
+      <div class="logo"><span class="lens" aria-hidden="true"></span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><div><h1>山海靈獸錄</h1><span class="status" id="status">載入中…</span></div></div>
+      <select id="clsSel" aria-label="選擇班別" hidden></select>
+    </div>
+    <nav id="nav">
+      <button data-nav="home">總覽</button><button data-nav="me">我的進度</button><button data-nav="dex">圖鑑</button><button data-nav="rules">規則</button><button data-nav="admin" id="navAdmin">後台</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="main"><div class="empty"><h2>山海靈獸錄載入中…</h2></div></main>
+<div id="modal"></div>
+<script>
+{
+/* ================= 基本工具 ================= */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+const store_=k=>({get(x){try{return window[k].getItem(x)}catch(e){return null}},set(x,v){try{window[k].setItem(x,v)}catch(e){}}});
+const LS=store_('localStorage'),SS=store_('sessionStorage');
+const hashPin=s=>{let x=2166136261;for(const ch of s+'|zl'){x^=ch.charCodeAt(0);x=Math.imul(x,16777619)}return (x>>>0).toString(36)};
+const rngOf=seed=>{let s=(seed>>>0)||7;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)%100000)/100000}};
+const rnd=n=>Math.floor(Math.random()*n);
+const fmtT=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+
+/* ================= 遊戲資料 ================= */
+// 屬性：五行 + 兩種稀有屬性（光、墨）。BEATS 留給日後對戰：五行相剋
+const EL={
+ fire:{zh:'火',c:['#ff8a4c','#ff6f61','#ffa94d'],belly:'#ffe6c7',bg:'#ffcfb8',acc:'#ffd24a',t:'#e8590c'},
+ water:{zh:'水',c:['#4fb3ff','#4dc9e6','#6f9dff'],belly:'#e0f4ff',bg:'#bfe3ff',acc:'#bdeaff',t:'#1c7ed6'},
+ wood:{zh:'木',c:['#6ccf5f','#94d35a','#4cbf8f'],belly:'#eaffd9',bg:'#c9efb5',acc:'#ff9ec7',t:'#2b8a3e'},
+ metal:{zh:'金',c:['#f5c542','#e9b949','#ffd166'],belly:'#fff7da',bg:'#f8e3a6',acc:'#ffffff',t:'#b08900'},
+ earth:{zh:'土',c:['#c99560','#b98257','#d9a26b'],belly:'#f6e4cc',bg:'#e6d0ae',acc:'#8a6239',t:'#8a5a2b'},
+ light:{zh:'瑞',c:['#b8a4ff','#f4a6d7','#a6c8ff'],belly:'#fff4fb',bg:'#e6dcff',acc:'#fff3a0',t:'#845ef7'},
+ ink:{zh:'玄',c:['#5b6382','#4b5d73','#6b5e7f'],belly:'#dfe3ee',bg:'#ccd2e0',acc:'#1f2336',t:'#343a40'}
+};
+const BASIC=['fire','water','wood','metal','earth'];
+const BEATS={metal:'wood',wood:'earth',earth:'water',water:'fire',fire:'metal',light:'ink',ink:'light'};
+const BEAST={fire:['畢方','狰'],water:['文鰩','赤鱬','冉遺'],wood:['鹿蜀','當康','狌狌'],metal:['乘黃','天馬','孟極'],earth:['夔','陸吾','土螻'],light:['九尾狐','鸞鳥'],ink:['帝江','開明']};
+const STG=['幼獸','成獸','神獸'],HONOR=['神','聖','天','靈'];
+const RAR=[{n:'N',w:60,c:'#8a93a8'},{n:'R',w:28,c:'#3b8fe8'},{n:'SR',w:10,c:'#a259e6'},{n:'SSR',w:2,c:'#f2a10c'}];
+const CARDS=[
+ ['一心一意','心思專一，不分心',0],['三心兩意','猶豫不決，不專心',0],['七上八下','心情緊張不安',0],['半途而廢','做事中途放棄',0],['九牛一毛','極多之中的極少部分',0],['守株待兔','死守經驗，不懂變通',0],['對牛彈琴','對不懂的人講道理',0],['井底之蛙','見識狹窄的人',0],['亡羊補牢','出錯後及時補救',0],['畫蛇添足','多此一舉，反而壞事',0],['狐假虎威','倚仗別人的勢力欺壓人',0],['拔苗助長','急於求成，反而壞事',0],['掩耳盜鈴','自己欺騙自己',0],['自相矛盾','言行前後互相抵觸',0],['杯弓蛇影','疑神疑鬼，自己嚇自己',0],['一石二鳥','一個行動得到兩種好處',0],
+ ['塞翁失馬','壞事也可能變成好事',1],['胸有成竹','做事前已有完整計劃',1],['磨杵成針','有恆心就能成功',1],['聞雞起舞','及時奮發，刻苦自勵',1],['鑿壁偷光','家貧仍努力讀書',1],['囊螢映雪','在艱苦環境中刻苦讀書',1],['臥薪嘗膽','刻苦自勵，發奮圖強',1],['破釜沉舟','下定決心，不留退路',1],['紙上談兵','空談理論，不切實際',1],['四面楚歌','四面受敵，孤立無援',1],
+ ['一鳴驚人','平時不出眾，一做就有驚人成績',2],['鵬程萬里','前途遠大',2],['青出於藍','學生勝過老師',2],['學富五車','學問淵博',2],['百發百中','每次都命中目標',2],['精衛填海','意志堅定，不畏艱難',2],
+ ['畫龍點睛','在關鍵處加一筆，使內容更生動',3],['愚公移山','堅持不懈，終能成功',3],['鯉躍龍門','努力後得到飛躍的成就',3],['大器晚成','能成大事的人往往較晚成功',3]
+].map((c,i)=>({id:'k'+pad(i),t:c[0],m:c[1],r:c[2]}));
+const CM=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const ACC=[['bow','蝴蝶結',0],['hat','草帽',0],['glass','圓眼鏡',0],['scarf','紅圍巾',0],['scholar','書生帽',1],['wreath','花環',1],['lantern','燈籠',1],['brush','大毛筆',2],['halo','祥雲光環',2],['crown','昆侖金冠',3]].map(a=>({id:a[0],n:a[1],r:a[2]}));
+const AM=Object.fromEntries(ACC.map(a=>[a.id,a]));
+const TITLES=[[1,'山海學徒'],[3,'尋獸童子'],[6,'御獸行者'],[10,'山海遊俠'],[15,'山海宗師']];
+const BADGES=[
+ {n:'舉手小勇士',d:'舉手答問 10 次',f:s=>cnt(s,'舉手')>=10},
+ {n:'發言達人',d:'舉手答問 40 次',f:s=>cnt(s,'舉手')>=40},
+ {n:'默書之星',d:'默書 90 分以上 3 次',f:s=>cnt(s,'90')+cnt(s,'滿分')>=3},
+ {n:'功課勤快',d:'功課準時交 20 次',f:s=>cnt(s,'功課準時')>=20},
+ {n:'收藏家',d:'收集 10 種成語卡',f:s=>Object.keys(s.cards||{}).length>=10},
+ {n:'傳說之卡',d:'擁有一張 SSR 卡',f:s=>Object.keys(s.cards||{}).some(k=>CM[k]?.r===3)},
+ {n:'百分里程',d:'個人經驗達 100',f:s=>(s.exp||0)>=100}
+];
+// 日後功能預留：在此登記，規則頁會自動列出「即將推出」
+const FUTURE=[
+ {id:'battle',n:'答題對戰',d:'兩組靈獸對戰，答對題目就出招；屬性相剋（金剋木、木剋土、土剋水、水剋火、火剋金）會影響傷害。'},
+ {id:'tug',n:'拔河溫習賽',d:'全班分兩邊搶答，答對把繩子拉向自己一方，適合課堂溫習。'},
+ {id:'quest',n:'在家溫習任務',d:'老師發佈每週溫習題，學生在家完成後取得靈果。'},
+ {id:'scratch',n:'刮刮卡獎勵',d:'達成里程碑時送一張刮刮卡，刮開可能得到額外靈果或配飾。'}
+];
+const cnt=(s,kw)=>Object.entries(s.stats||{}).reduce((a,[k,v])=>a+(k.includes(kw)?v:0),0);
+const lvl=e=>Math.min(60,Math.max(1,Math.floor((1+Math.sqrt(1+Math.max(0,e)))/2)));
+const expFor=L=>4*L*(L-1);
+const title=L=>TITLES.filter(t=>L>=t[0]).pop()[1];
+
+function newClass(name){return{name,created:Date.now(),mult:3,evo:[8,16],cost:{card:10,acc:20},daily:10,goal:{n:'全班遊戲課',t:4000},pin:'',
+ cats:{cls:[{n:'帶齊書本',p:1},{n:'全員答過問題',p:2},{n:'沒有行為問題',p:2},{n:'專注投入',p:1},{n:'合作互助',p:1}],
+  task:[{n:'完成分組任務',p:3},{n:'任務表現優秀',p:5},{n:'創意加分',p:2}],
+  per:[{n:'舉手答問',p:1},{n:'答得精彩',p:2},{n:'功課準時交',p:1},{n:'功課優秀',p:2},{n:'默書合格',p:1},{n:'默書90分以上',p:3},{n:'默書滿分',p:5},{n:'進步獎',p:2}]},
+ rewards:[{n:'自選座位一天',c:20,s:'個人'},{n:'功課延遲交一天',c:25,s:'個人'},{n:'做一天小老師',c:30,s:'個人'},{n:'老師的小禮物',c:40,s:'個人'},{n:'小組優先選任務',c:30,s:'小組'},{n:'小組音樂時間',c:40,s:'小組'},{n:'全組貼紙',c:50,s:'小組'}]}}
+
+/* ================= 靈獸生成（原創，以種子決定外形） ================= */
+function gene(seed){const r=rngOf(seed),pick=a=>a[Math.floor(r()*a.length)];
+ const el=r()<.1?pick(['light','ink']):pick(BASIC);const E=EL[el];
+ const g={el,col:pick(E.c),body:Math.floor(r()*4),ear:Math.floor(r()*5),eye:Math.floor(r()*3),mouth:Math.floor(r()*3),pat:Math.floor(r()*3),horn:Math.floor(r()*3)};
+ const bn=pick(BEAST[el]);
+ g.names=['幼'+bn,bn,pick(HONOR)+bn];
+ g.base={hp:40+Math.floor(r()*20),atk:8+Math.floor(r()*8),def:8+Math.floor(r()*8)};
+ return g}
+const OL='#2a2433';
+const P=(d,f,x='')=>`<path d="${d}" fill="${f}" stroke="${OL}" stroke-width="2.6" stroke-linejoin="round" ${x}/>`;
+const star4=(x,y,r)=>`M${x},${y-r} Q${x},${y} ${x+r},${y} Q${x},${y} ${x},${y+r} Q${x},${y} ${x-r},${y} Q${x},${y} ${x},${y-r}z`;
+function tail(el,x,y,a){switch(el){
+ case'fire':return P(`M${x},${y} c10,-2 16,-12 12,-28 c8,6 13,15 9,24 c-3,8 -13,9 -21,4z`,a);
+ case'water':return P(`M${x},${y} q20,-2 20,-22 q-4,4 -9,4 q8,10 -11,18z`,a);
+ case'wood':return P(`M${x},${y} q4,-24 26,-26 q-2,22 -26,26z`,a)+`<path d="M${x+3},${y-3} q8,-10 19,-19" stroke="${OL}" stroke-width="1.6" fill="none"/>`;
+ case'metal':return P(`M${x},${y} l9,-10 l-4,-1 l11,-15 l-2,10 l5,1 l-14,16z`,a);
+ case'earth':return `<path d="M${x-2},${y} q10,-2 13,-12" stroke="${OL}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M${x-2},${y} q10,-2 13,-12" stroke="${EL.earth.c[0]}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="${x+14}" cy="${y-15}" r="8" fill="${a}" stroke="${OL}" stroke-width="2.6"/>`;
+ case'light':return P(star4(x+12,y-12,12),a);
+ default:return P(`M${x},${y} q16,-4 22,-22 q3,15 -8,23 q-6,4 -14,-1z`,a)}}
+function accSVG(id,cx,cy,rx,ry,top,ey){switch(id){
+ case'bow':{const x=cx+rx*.45,y=top+6;return P(`M${x},${y} l-11,-8 l0,16z`,'#ff5d8f')+P(`M${x},${y} l11,-8 l0,16z`,'#ff5d8f')+`<circle cx="${x}" cy="${y}" r="3.5" fill="#ff8fb1" stroke="${OL}" stroke-width="2"/>`}
+ case'hat':return P(`M${cx-14},${top+4} q14,-24 28,0z`,'#f3d27a')+`<rect x="${cx-14}" y="${top-1}" width="28" height="4" fill="#e5484d"/>`+P(`M${cx-26},${top+5} q26,-9 52,0 q-26,8 -52,0z`,'#f3d27a');
+ case'glass':return `<g fill="#ffffff44" stroke="${OL}" stroke-width="2.2"><circle cx="${cx-rx*.38}" cy="${ey}" r="7"/><circle cx="${cx+rx*.38}" cy="${ey}" r="7"/></g><path d="M${cx-rx*.38+7},${ey} h${rx*.76-14}" stroke="${OL}" stroke-width="2.2"/>`;
+ case'scarf':{const y=cy+ry*.12;return P(`M${cx-rx*.9},${y} q${rx*.9},12 ${rx*1.8},0 l0,8 q-${rx*.9},12 -${rx*1.8},0z`,'#e5484d')+P(`M${cx+rx*.4},${y+8} l4,16 l8,-2 l-3,-15z`,'#e5484d')}
+ case'scholar':return P(`M${cx-14},${top+4} l3,-16 l22,0 l3,16z`,'#2b2f45')+P(`M${cx+12},${top-4} l12,6 l-3,4 l-10,-5z`,'#2b2f45');
+ case'wreath':return [-16,-8,0,8,16].map((d,i)=>`<circle cx="${cx+d}" cy="${top+2-Math.abs(d)*-.12+(Math.abs(d)>10?4:0)}" r="5" fill="${i%2?'#ffd43b':'#ff8fb1'}" stroke="${OL}" stroke-width="2"/>`).join('');
+ case'lantern':{const x=cx-rx-8,y=cy+4;return `<path d="M${x},${y-16} v6" stroke="${OL}" stroke-width="2"/>`+`<ellipse cx="${x}" cy="${y}" rx="8" ry="10" fill="#e8343a" stroke="${OL}" stroke-width="2.4"/><rect x="${x-5}" y="${y-12}" width="10" height="4" fill="#ffcf33" stroke="${OL}" stroke-width="1.6"/><rect x="${x-5}" y="${y+8}" width="10" height="4" fill="#ffcf33" stroke="${OL}" stroke-width="1.6"/>`}
+ case'brush':{const x=cx+rx+2,y=cy+10;return `<path d="M${x},${y} l10,-30" stroke="#a0643a" stroke-width="5" stroke-linecap="round"/><path d="M${x},${y} l10,-30" stroke="${OL}" stroke-width="1" fill="none"/>`+P(`M${x-4},${y-2} q2,12 -4,16 q8,-2 10,-12z`,'#1f2336')}
+ case'halo':return `<ellipse cx="${cx}" cy="${top-12}" rx="17" ry="5" fill="none" stroke="#ffd23f" stroke-width="3.5"/>`;
+ case'crown':return P(`M${cx-13},${top+4} l-3,-16 l8,7 l8,-12 l8,12 l8,-7 l-3,16z`,'#ffcf33')+`<circle cx="${cx}" cy="${top-1}" r="2.5" fill="#e5484d"/>`;
+ default:return''}}
+function monSVG(seed,stage=1,o={}){
+ const g=gene(seed),E=EL[g.el],c=g.col,bel=E.belly;
+ const [rx,ry,cy]=[[30,27,74],[27,30,72],[24,32,70],[34,23,78]][g.body];
+ const cx=60,top=cy-ry,sc=[.8,.93,1.06][stage-1],ey=cy-ry*.22;let s='';
+ if(stage>=3){s+=`<circle cx="${cx}" cy="${cy-6}" r="${rx+20}" fill="${E.bg}" opacity=".6"/>`;
+  const w=`M${cx-rx*.5},${cy-ry*.35} q-30,-34 -44,-4 q12,-4 14,6 q8,-8 16,-2 q6,-8 14,0z`;s+=P(w,bel)+`<g transform="translate(120,0) scale(-1,1)">${P(w,bel)}</g>`}
+ s+=tail(g.el,cx+rx*.72,cy+ry*.35,E.acc);
+ if(stage>=2){const hc='#fff3c4';
+  if(g.horn===0)s+=P(`M${cx-5},${top+4} L${cx},${top-17} L${cx+5},${top+4}z`,hc);
+  else if(g.horn===1)s+=P(`M${cx-12},${top+6} q-6,-14 -2,-20 q4,10 9,16z`,hc)+P(`M${cx+12},${top+6} q6,-14 2,-20 q-4,10 -9,16z`,hc);
+  else s+=P(`M${cx-12},${top+5} l4,-14 l4,9 l4,-14 l4,14 l4,-9 l4,14z`,E.acc)}
+ const ex=cx-rx*.55;let ear='';
+ if(g.ear===0)ear=P(`M${ex-10},${top+10} L${ex-6},${top-14} L${ex+8},${top+3}z`,c)+`<path d="M${ex-6},${top+5} L${ex-5},${top-6} L${ex+3},${top+3}z" fill="#ffb3c1"/>`;
+ else if(g.ear===1)ear=`<g transform="rotate(-14 ${ex} ${top})"><ellipse cx="${ex}" cy="${top-9}" rx="6.5" ry="17" fill="${c}" stroke="${OL}" stroke-width="2.6"/><ellipse cx="${ex}" cy="${top-9}" rx="3" ry="11" fill="#ffb3c1"/></g>`;
+ else if(g.ear===2)ear=`<circle cx="${ex}" cy="${top+3}" r="9" fill="${c}" stroke="${OL}" stroke-width="2.6"/><circle cx="${ex}" cy="${top+3}" r="4.5" fill="#ffb3c1"/>`;
+ if(ear)s+=ear+`<g transform="translate(120,0) scale(-1,1)">${ear}</g>`;
+ if(g.ear===3)s+=P(`M${cx},${top+3} q-3,-15 10,-17 q-6,6 -2,15z`,E.acc);
+ s+=g.body===3?`<rect x="${cx-rx}" y="${top}" width="${rx*2}" height="${ry*2}" rx="${ry*.95}" fill="${c}" stroke="${OL}" stroke-width="2.6"/>`:`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c}" stroke="${OL}" stroke-width="2.6"/>`;
+ if(g.pat===0)s+=`<ellipse cx="${cx}" cy="${cy+ry*.38}" rx="${rx*.58}" ry="${ry*.46}" fill="${bel}"/>`;
+ else if(g.pat===1)s+=`<g fill="${bel}" opacity=".85"><circle cx="${cx-rx*.55}" cy="${cy+ry*.3}" r="4"/><circle cx="${cx+rx*.5}" cy="${cy+ry*.45}" r="5"/><circle cx="${cx+rx*.1}" cy="${cy+ry*.62}" r="3.5"/></g>`;
+ else s+=`<g stroke="${OL}" stroke-width="2" fill="none" opacity=".55"><path d="M${cx-8},${top+3} q2,5 0,9"/><path d="M${cx},${top+1} v10"/><path d="M${cx+8},${top+3} q-2,5 0,9"/></g>`;
+ [-1,1].forEach(d=>{s+=`<ellipse cx="${cx+d*rx*.5}" cy="${cy+ry-1}" rx="9" ry="5.5" fill="${c}" stroke="${OL}" stroke-width="2.6"/>`});
+ if(stage>=2)[-1,1].forEach(d=>{s+=`<ellipse cx="${cx+d*(rx-3)}" cy="${cy+5}" rx="5.5" ry="8.5" fill="${c}" stroke="${OL}" stroke-width="2.4" transform="rotate(${d*-25} ${cx+d*(rx-3)} ${cy+5})"/>`});
+ // face
+ if(o.sleepy){[-1,1].forEach(d=>{s+=`<path d="M${cx+d*rx*.38-4},${ey} q4,3 8,0" stroke="${OL}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`});s+=`<text class="zt" x="${cx+rx*.7}" y="${top-2}" font-size="13" font-weight="700" fill="${OL}">z</text>`}
+ else [-1,1].forEach(d=>{const x=cx+d*rx*.38;
+  if(g.eye===1)s+=`<ellipse cx="${x}" cy="${ey}" rx="5.2" ry="6.6" fill="${OL}"/><circle cx="${x+1.8}" cy="${ey-2.4}" r="2.2" fill="#fff"/><circle cx="${x-1.6}" cy="${ey+2.4}" r="1.1" fill="#fff"/>`;
+  else if(g.eye===2)s+=`<ellipse cx="${x}" cy="${ey+1}" rx="4" ry="4.6" fill="${OL}"/><circle cx="${x+1.3}" cy="${ey-.4}" r="1.5" fill="#fff"/><path d="M${x-5},${ey-6+d*-1} l9,${d*2}" stroke="${OL}" stroke-width="2" stroke-linecap="round" transform="scale(1,1)"/>`;
+  else s+=`<ellipse cx="${x}" cy="${ey}" rx="4.2" ry="5.2" fill="${OL}"/><circle cx="${x+1.4}" cy="${ey-1.8}" r="1.7" fill="#fff"/>`});
+ [-1,1].forEach(d=>{s+=`<ellipse cx="${cx+d*rx*.64}" cy="${cy+ry*.04}" rx="4.2" ry="2.6" fill="#ff8fa3" opacity=".75"/>`});
+ const my=cy+ry*.1;
+ s+=g.mouth===0?`<path d="M${cx-4},${my} q4,4 8,0" stroke="${OL}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+  :g.mouth===1?`<path d="M${cx-6},${my} q3,3 6,0 q3,3 6,0" stroke="${OL}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+  :`<path d="M${cx-5},${my-1} q5,8 10,0z" fill="${OL}"/><path d="M${cx-3},${my-1} l1.5,3 l1.5,-3z" fill="#fff"/>`;
+ if(stage>=3)s+=`<text x="${cx}" y="${cy+ry*.66}" font-size="15" text-anchor="middle" font-family="LXGW WenKai TC,serif" font-weight="700" fill="${OL}" opacity=".7">${E.zh}</text>`;
+ else if(stage===2)s+=`<path d="M${cx},${top+5} l3,4 l-3,4 l-3,-4z" fill="${E.acc}" stroke="${OL}" stroke-width="1.4"/>`;
+ if(o.wear)s+=accSVG(o.wear,cx,cy,rx,ry,top,ey);
+ const nm=o.label||g.names[stage-1];
+ return `<svg viewBox="0 0 120 120" class="mon${o.sleepy?' zz':''}" role="img" aria-label="${esc(nm)}"><ellipse cx="60" cy="113" rx="${32*sc}" ry="5" fill="#00000030"/><g transform="translate(60 112) scale(${sc}) translate(-60 -112)"><g class="b">${s}</g></g></svg>`}
+function eggSVG(seed){const g=gene(seed),E=EL[g.el];
+ return `<svg viewBox="0 0 120 120" role="img" aria-label="神秘的蛋"><ellipse cx="60" cy="112" rx="26" ry="5" fill="#00000030"/><path d="M60,16 C88,16 95,62 93,82 C91,102 77,110 60,110 C43,110 29,102 27,82 C25,62 32,16 60,16z" fill="${E.bg}" stroke="${OL}" stroke-width="3"/><g fill="${g.col}" stroke="${OL}" stroke-width="2"><circle cx="46" cy="56" r="8"/><circle cx="74" cy="72" r="10"/><circle cx="52" cy="90" r="6"/><circle cx="70" cy="38" r="5"/></g><path d="M40,34 q8,-12 18,-14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/></svg>`}
+
+/* ================= 資料層 =================
+   D 是「路徑 → 文件」的扁平表，三種儲存模式共用：
+   cloud = Claude 網頁版的共享資料庫；gas = Google 試算表（Apps Script）；local = 只存在這部電腦的瀏覽器 */
+let needSetup=false,D={},cid=null,mode='local',role='viewer',db=null,gasPin='',pending=0,queue=Promise.resolve();
+let view='home',atab='p',sel=new Set(),gsel=new Set(),V=null,meSid=null,unlocked=false;
+const KEY='ziling-db-v1';
+const store={write:async()=>{}};
+function applyOps(ops){for(const o of ops){if(o.data==null)delete D[o.path];else D[o.path]=o.data}}
+function commit(ops){applyOps(ops);refresh();pending++;
+ queue=queue.then(()=>store.write(ops)).then(()=>{pending--},e=>{pending--;toast('儲存失敗：'+((e&&e.message)||e)+'，請重新整理頁面');});return queue}
+const cpath=()=>'classes/'+cid;
+const PT=(k,id)=>`${cpath()}/${k==='s'?'students':'groups'}/${id}`;
+function dayOp(evs){const d=today(),path=`${cpath()}/days/${d}`,cur=clone(D[path]||{});cur.d=d;cur.ev=(cur.ev||[]).concat(evs).slice(-400);return{path,data:cur}}
+
+function derive(){
+ const c=D[cpath()],pre=cpath()+'/',G=[],St=[],days=[];
+ for(const k in D){if(!k.startsWith(pre))continue;const r=k.slice(pre.length).split('/');if(r.length!==2)continue;const o={...D[k],id:r[1]};
+  if(r[0]==='groups')G.push(o);else if(r[0]==='students')St.push(o);else if(r[0]==='days')days.push(o)}
+ G.sort((a,b)=>(a.order||0)-(b.order||0));St.sort((a,b)=>(+a.no||0)-(+b.no||0)||String(a.name).localeCompare(b.name));
+ const Gm={},Sm={};G.forEach(g=>{Gm[g.id]=g;g.mem=[]});St.forEach(s=>{Sm[s.id]=s;if(Gm[s.gid])Gm[s.gid].mem.push(s)});
+ const mult=c?.mult??3,evo=c?.evo||[8,16];
+ G.forEach(g=>{const n=g.mem.length,sum=g.mem.reduce((a,s)=>a+(s.exp||0),0);g.contrib=n?Math.round(sum/n*mult):0;g.total=(g.exp||0)+g.contrib;g.L=lvl(g.total);g.stage=g.L>=evo[1]?3:g.L>=evo[0]?2:1;g.lastAct=Math.max(g.last||0,...g.mem.map(s=>s.last||0))});
+ const evs=[];days.forEach(d=>(d.ev||[]).forEach(e=>evs.push({...e,d:d.id})));evs.sort((a,b)=>b.t-a.t);
+ const classes=Object.keys(D).filter(k=>/^classes\/[^/]+$/.test(k)).map(k=>({id:k.slice(8),...D[k]})).sort((a,b)=>(a.created||0)-(b.created||0));
+ return{c,G,St,Gm,Sm,evs,classes}}
+const monName=g=>g.mon?(g.mon.nick||gene(g.mon.seed).names[g.stage-1]):'未孵化';
+const mood=g=>{if(!g.lastAct)return['剛剛來到班上','fresh'];const d=(Date.now()-g.lastAct)/864e5;return d<3?['活力滿滿！','ok']:d<7?['肚子有點餓了…','hungry']:['睡著了，快來加分叫醒牠','zz']};
+
+/* ================= 介面 ================= */
+let raf=0;function refresh(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
+function setStatus(t){$('#status').textContent=t}
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2600)}
+function openModal(h){$('#modal').innerHTML=`<div class="ov" data-close="1"><div class="sheet box" role="dialog" aria-modal="true"><button class="x" data-close="1" aria-label="關閉">×</button>${h}</div></div>`}
+function closeModal(){$('#modal').innerHTML=''}
+const canAward=()=>role==='teacher'||role==='helper';
+function adminOpen(){if(!canAward())return false;if(mode!=='gas'&&V.c?.pin&&!unlocked)return false;return true}
+
+function render(){V=derive();
+ if(V.c&&V.classes.length){}
+ const sel_=$('#clsSel');sel_.hidden=V.classes.length<2;sel_.innerHTML=V.classes.map(c=>`<option value="${esc(c.id)}"${c.id===cid?' selected':''}>${esc(c.name)}</option>`).join('');
+ document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===view));
+ $('#navAdmin').hidden=(mode==='cloud'&&role==='viewer');
+ $('#navAdmin').textContent=adminOpen()?'後台':'後台 🔒';
+ const m=$('#main');
+ if(!V.c&&view!=='admin'){m.innerHTML=emptyView();return}
+ m.innerHTML=view==='me'?meView():view==='dex'?dexView():view==='rules'?rulesView():view==='admin'?adminView():homeView()}
+
+function emptyView(){const w=canAward();
+ return `<div class="empty box"><div class="row" style="justify-content:center">${eggSVG(11)}${eggSVG(29)}${eggSVG(47)}</div><h2>還沒有班別</h2><p class="mute">${w?'先建立一個班，加入學生和小組，再讓每組抽一隻靈獸蛋。也可以先載入示範班看看效果（全部是範例資料，之後可刪除）。':'老師還未建立班別，請稍後再來。'}</p>${w?`<div class="row" style="justify-content:center"><button class="btn pri" data-act="mk-class">建立新班</button><button class="btn" data-act="mk-demo">載入示範班</button></div>`:''}</div>`}
+
+function groupCard(g){const E=g.mon?EL[gene(g.mon.seed).el]:null,[mt,mk]=mood(g);const L=g.L,lo=expFor(L),hi=expFor(L+1),pct=Math.round((g.total-lo)/(hi-lo)*100);
+ return `<button class="gc" data-g="${esc(g.id)}"><div class="field" style="--el:${E?E.bg:'var(--soft)'}"><span class="ld">${esc(g.name)}</span>${g.mon?monSVG(g.mon.seed,g.stage,{sleepy:mk==='zz',wear:g.wear}):eggSVG(g.id.length*7+3)}</div>
+ <div class="info"><div class="row"><span class="nm">${esc(monName(g))}</span><span class="sp num">Lv${L}</span></div>
+ <div class="row tiny">${E?`<span class="tag" style="--t:${E.t}">${E.zh}</span>`:''}<span>${STG[g.stage-1]}</span><span>· ${g.mem.length} 人</span><span class="sp gemv"><i class="fr"></i> ${g.gem||0}</span></div>
+ <div class="bar" title="經驗"><i style="width:${pct}%"></i></div><div class="tiny">EXP ${g.total} · 下一級 ${hi}</div><div class="mood">${esc(mt)}</div></div></button>`}
+
+function evText(e){const who=e.k==='s'?(V.Sm[e.id]?.name||'（已刪除）'):(V.Gm[e.id]?.name||'（已刪除）');
+ if(e.ty==='award')return `<b>${esc(who)}</b>　${esc(e.n)} <span style="color:var(--ok);font-weight:700">+${e.p}</span>`;
+ if(e.ty==='card'){const c=CM[e.x];return `<b>${esc(who)}</b> 抽到【${esc(c?.t)}】${RAR[c?.r||0].n}`}
+ if(e.ty==='acc')return `<b>${esc(who)}</b> 扭到配飾「${esc(AM[e.a]?.n)}」`;
+ if(e.ty==='redeem')return `<b>${esc(who)}</b> ${esc(e.n)}（<span class="gemv">−${-e.m}</span> 靈果）`;
+ if(e.ty==='hatch')return `<b>${esc(who)}</b> 孵出了靈獸！`;return esc(e.n)}
+
+function homeView(){const c=V.c,tot=V.St.reduce((a,s)=>a+(s.exp||0),0)+V.G.reduce((a,g)=>a+(g.exp||0),0),gp=Math.min(100,Math.round(tot/(c.goal?.t||1)*100));
+ const wk=Date.now()-7*864e5,ws={};V.evs.forEach(e=>{if(e.t>wk&&e.k==='s'&&e.ty==='award')ws[e.id]=(ws[e.id]||0)+e.p});
+ const top=Object.entries(ws).sort((a,b)=>b[1]-a[1]).slice(0,3);
+ return `<section class="box goal"><div><h2 style="margin:0">${esc(c.name)}</h2><span class="mute">全班目標：${esc(c.goal?.n||'')}</span></div><div class="num">${tot} / ${c.goal?.t||0}</div><div class="bar goal"><i style="width:${gp}%"></i></div></section>
+ ${V.G.length?`<div class="grid">${V.G.map(groupCard).join('')}</div>`:`<div class="box empty"><p>這班還沒有小組。${canAward()?'到「後台 → 管理」建立小組和加入學生。':''}</p></div>`}
+ <div class="two"><section class="box"><h3>最新動態</h3>${V.evs.length?`<ul class="feed">${V.evs.slice(0,12).map(e=>`<li><time>${fmtT(e.t)}</time><span>${evText(e)}</span></li>`).join('')}</ul>`:'<p class="mute">今天還沒有加分紀錄。</p>'}</section>
+ <section class="box"><h3>本週努力之星</h3><p class="tiny">過去 7 天個人加分最多的同學</p><div class="stars">${top.length?top.map(([id,p],i)=>`<div class="star"><span class="medal">${i+1}</span><b>${esc(V.Sm[id]?.name||'')}</b><span class="sp" style="color:var(--ok);font-weight:700">+${p}</span></div>`).join(''):'<p class="mute">這週還沒有紀錄。</p>'}</div></section></div>`}
+
+function groupModal(id){const g=V.Gm[id];if(!g)return;const gn=g.mon?gene(g.mon.seed):null,E=gn?EL[gn.el]:null,[mt,mk]=mood(g),evo=V.c.evo;
+ const st=gn?Object.fromEntries(Object.entries(gn.base).map(([k,v])=>[k,Math.round(v*(1+g.L*.08))])):null;
+ const owned=Object.entries(g.acc||{}).filter(([,n])=>n>0);
+ openModal(`<h2>${esc(g.name)}・${esc(monName(g))}</h2>
+ ${g.mon?`<div class="big pop">${monSVG(g.mon.seed,g.stage,{sleepy:mk==='zz',wear:g.wear})}</div>`:`<div class="big">${eggSVG(5)}</div><p class="mute" style="text-align:center">這組的蛋還未孵化，請老師在「後台 → 精靈」讓小組抽蛋。</p>`}
+ ${g.mon?`<p style="text-align:center"><span class="tag" style="--t:${E.t}">${E.zh}屬性</span>　<span class="num">Lv${g.L}</span>　${esc(mt)}</p>
+ <div class="kv"><div>總經驗<b>${g.total}</b><span class="tiny">小組分 ${g.exp||0} + 組員貢獻 ${g.contrib}</span></div><div>小組靈果<b class="gemv"><i class="fr"></i> ${g.gem||0}</b></div><div>對戰能力<b>${st.hp}/${st.atk}/${st.def}</b><span class="tiny">體力／攻擊／防禦（對戰模式預留）</span></div><div>相剋<b>${E.zh}剋${EL[BEATS[gn.el]].zh}</b></div></div>
+ <h3 style="margin-top:16px">進化路線</h3><div class="chain">${[1,2,3].map(sg=>`<div class="${sg>g.stage?'sil':''}">${monSVG(g.mon.seed,sg)}<div class="tiny">${sg>g.stage?'？？？':esc(gn.names[sg-1])}<br>${sg===1?'孵化':'Lv'+evo[sg-2]}</div></div>`).join('')}</div>
+ <h3 style="margin-top:12px">配飾</h3>${owned.length?`<div class="chips">${owned.map(([a])=>`<button class="chip ${g.wear===a?'on':''}" ${canAward()&&adminOpen()?`data-wear="${a}" data-gid="${esc(id)}"`:'disabled'}>${esc(AM[a]?.n)}</button>`).join('')}${g.wear&&canAward()&&adminOpen()?`<button class="chip" data-wear="" data-gid="${esc(id)}">脫下</button>`:''}</div>`:'<p class="tiny">還未有配飾。用小組靈果到「配飾扭蛋」扭一個吧。</p>'}`:''}
+ <h3 style="margin-top:12px">組員</h3><div class="chips">${g.mem.map(s=>`<span class="chip">${esc(s.no)} ${esc(s.name)}<small>Lv${lvl(s.exp||0)}</small></span>`).join('')||'<span class="tiny">未有組員</span>'}</div>`)}
+
+function studentOptions(selId){return V.G.map(g=>`<optgroup label="${esc(g.name)}">${g.mem.map(s=>`<option value="${esc(s.id)}"${s.id===selId?' selected':''}>${esc(s.no)} ${esc(s.name)}</option>`).join('')}</optgroup>`).join('')+(()=>{const u=V.St.filter(s=>!V.Gm[s.gid]);return u.length?`<optgroup label="未分組">${u.map(s=>`<option value="${esc(s.id)}"${s.id===selId?' selected':''}>${esc(s.no)} ${esc(s.name)}</option>`).join('')}</optgroup>`:''})()}
+
+function stuAuth(){try{return JSON.parse(LS.get('zl-stu')||'null')}catch(e){return null}}
+function stuHead(s){const L=lvl(s.exp||0),lo=expFor(L),hi=expFor(L+1),g=V.Gm[s.gid];
+ return `<section class="box" style="display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr);gap:16px;align-items:center">
+ <div>${g?.mon?monSVG(g.mon.seed,g.stage,{wear:g.wear}):eggSVG(9)}</div>
+ <div><div class="tiny">山海名帖 No.${esc(s.no)}</div><h2 style="margin:2px 0">${esc(s.name)}</h2><div class="row"><span class="num">Lv${L}</span><span>${title(L)}</span><span class="tiny">· ${esc(g?.name||'未分組')}${g?.mon?'的'+esc(monName(g)):''}</span></div>
+ <div class="bar" style="margin:8px 0 4px"><i style="width:${Math.round(((s.exp||0)-lo)/(hi-lo)*100)}%"></i></div><div class="tiny">經驗 ${s.exp||0}（永久累積）· 下一級 ${hi}</div>
+ <div style="margin-top:6px">靈果 <span class="gemv"><i class="fr"></i> ${s.gem||0}</span>　<span class="tiny">可抽卡及兌換獎勵</span></div></div></section>`}
+function stuBody(s){const mine=V.evs.filter(e=>e.k==='s'&&e.id===s.id).slice(0,15);
+ return `<section class="box" style="margin-top:16px"><h3>徽章</h3><div class="badges">${BADGES.map(b=>`<span class="badge ${b.f(s)?'':'off'}" title="${esc(b.d)}">${esc(b.n)}<span class="tiny">｜${esc(b.d)}</span></span>`).join('')}</div></section>
+ <section class="box" style="margin-top:16px"><h3>成語卡冊　<span class="tiny">${Object.keys(s.cards||{}).length} / ${CARDS.length}</span></h3><div class="album">${CARDS.map(c=>cardHTML(c,s.cards?.[c.id]||0)).join('')}</div></section>
+ <section class="box" style="margin-top:16px"><h3>最近紀錄</h3>${mine.length?`<ul class="feed">${mine.map(e=>`<li><time>${fmtT(e.t)}</time><span>${evText(e)}</span></li>`).join('')}</ul>`:'<p class="mute">最近沒有紀錄。</p>'}</section>`}
+function meView(){const au=mode==='gas'?stuAuth():null;
+ if(au&&au.cid!==cid&&D['classes/'+au.cid]){cid=au.cid;LS.set('zl-cid',cid);V=derive()}
+ const me=au&&V.Sm[au.sid];
+ if(me){const c=V.c,used=me.dd?.d===today()?me.dd.n:0,lim=c.daily??10,left=Math.max(0,lim-used),cost=c.cost.card;
+  return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">我的進度</h2><button class="btn sm sp" data-act="stu-logout">登出</button></div>${stuHead(me)}
+  <section class="box" style="margin-top:16px"><h3>抽成語卡</h3><div class="row"><button class="btn gem" data-act="sdraw1" ${me.gem>=cost&&left>=1?'':'disabled'}>抽一次 <i class="fr"></i>${cost}</button><button class="btn gem" data-act="sdraw10" ${me.gem>=cost*9&&left>=10?'':'disabled'}>十連抽 <i class="fr"></i>${cost*9}</button><span class="tiny">今天還可以抽 ${left} 張（每日上限 ${lim} 張）</span></div>${me.gem<cost?`<p class="tiny">靈果不夠了，上課多舉手、交齊功課就能賺到靈果。</p>`:''}</section>${stuBody(me)}`}
+ if(!V.St.length)return `<div class="box empty"><p>這班還未有學生名單。</p></div>`;
+ const login=mode==='gas'?`<section class="box" style="margin-bottom:16px"><h3>學生登入</h3><p class="tiny">輸入老師給你的 6 位抽卡碼，就可以用自己的靈果抽成語卡。</p><div class="row"><input id="stuCode" autocomplete="off" maxlength="6" style="text-transform:uppercase;font-family:var(--fn);letter-spacing:.2em;width:170px" aria-label="抽卡碼"><button class="btn pri" data-act="stu-login">登入</button></div></section>`:'';
+ const k='zl-me-'+cid;if(!meSid||!V.Sm[meSid])meSid=LS.get(k);const s=V.Sm[meSid];
+ const pick=`<div class="row" style="margin-bottom:14px"><label for="meSel">只看進度：我是</label><select id="meSel"><option value="">— 選擇你的名字 —</option>${studentOptions(meSid)}</select></div>`;
+ if(!s)return `<h2>我的進度</h2>${login}${pick}<p class="mute">選擇名字後，就能看到自己的經驗、靈果、成語卡冊和徽章。這部裝置會記住你的選擇。</p>`;
+ return `<h2>我的進度</h2>${login}${pick}${stuHead(s)}${stuBody(s)}`}
+function cardHTML(c,n,show){const r=RAR[c.r];if(!n&&!show)return `<div class="card no"><span class="rr">${r.n}</span><span class="ch">？？？？</span></div>`;
+ return `<div class="card ${r.n}" style="--rc:${r.c}"><span class="rr">${r.n}</span>${n>1?`<span class="cnt">×${n}</span>`:''}<span class="ch">${esc(c.t)}</span><span class="mn">${esc(c.m)}</span></div>`}
+
+function dexView(){const own={};V.St.forEach(s=>Object.entries(s.cards||{}).forEach(([k,v])=>own[k]=(own[k]||0)+v));
+ return `<h2>圖鑑</h2><section class="box"><h3>全班靈獸</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${V.G.filter(g=>g.mon).map(g=>{const gn=gene(g.mon.seed);return `<div><b>${esc(g.name)}</b><div class="chain">${[1,2,3].map(sg=>`<div class="${sg>g.stage?'sil':''}">${monSVG(g.mon.seed,sg)}<div class="tiny">${sg>g.stage?'？？？':esc(gn.names[sg-1])}</div></div>`).join('')}</div></div>`}).join('')||'<p class="mute">還未有靈獸孵化。</p>'}</div></section>
+ <section class="box" style="margin-top:16px"><h3>成語卡　<span class="tiny">全班已收集 ${Object.keys(own).length} / ${CARDS.length} 種</span></h3><div class="album">${CARDS.map(c=>cardHTML(c,own[c.id]||0)).join('')}</div></section>`}
+
+function rulesView(){const c=V.c,li=a=>a.map(x=>`<tr><td>${esc(x.n)}</td><td class="c" style="color:var(--ok);font-weight:700">+${x.p}</td></tr>`).join('');
+ return `<h2>遊戲規則</h2>
+ <section class="box"><h3>兩種點數</h3><div class="kv"><div>經驗 EXP<b style="color:var(--exp)">只加不扣</b><span class="tiny">決定等級和進化，代表你一直以來的努力。</span></div><div>靈果 <i class="fr"></i><b class="gemv">可以花</b><span class="tiny">每得 1 分同時得 1 靈果，用來抽卡、扭配飾、換獎勵。</span></div></div>
+ <p>每組靈獸的經驗 = 小組分 + 組員平均個人經驗 × ${c.mult}。用平均計算，所以 3 人組和 6 人組一樣公平。</p>
+ <p>靈獸在 Lv${c.evo[0]} 進化成「成獸」，Lv${c.evo[1]} 進化成「神獸」。超過 3 天沒有加分，靈獸會肚餓；超過 7 天會睡著，但永遠不會消失，加分就能叫醒牠。</p></section>
+ <div class="two"><section class="box"><h3>小組：課堂表現</h3><table>${li(c.cats.cls)}</table><h3 style="margin-top:12px">小組：分組任務</h3><table>${li(c.cats.task)}</table></section>
+ <section class="box"><h3>個人加分</h3><table>${li(c.cats.per)}</table></section></div>
+ <div class="two"><section class="box"><h3>抽卡</h3><p>成語卡：每抽 ${c.cost.card} 靈果，十連抽 ${c.cost.card*9} 靈果。抽到重複的卡會退回 2 靈果。<br>小組配飾扭蛋：每次 ${c.cost.acc} 小組靈果。</p>
+ <table>${RAR.map(r=>`<tr><td><b style="color:${r.c}">${r.n}</b></td><td>${r.w}%</td></tr>`).join('')}</table><p class="tiny">保底：連續 9 次沒有 SR 或以上，第 10 次必定是 SR 或 SSR。抽卡只換收藏和配飾，不會影響分數。</p></section>
+ <section class="box"><h3>獎勵兌換</h3><table>${c.rewards.map(r=>`<tr><td>${esc(r.n)}</td><td>${esc(r.s)}</td><td class="c gemv"><i class="fr"></i> ${r.c}</td></tr>`).join('')}</table></section></div>
+ <section style="margin-top:16px"><h3>即將推出</h3><div class="future">${FUTURE.map(f=>`<div class="box"><b>${esc(f.n)}</b><p class="tiny" style="margin:4px 0 0">${esc(f.d)}</p></div>`).join('')}</div></section>`}
+
+/* ---------- 後台 ---------- */
+function adminView(){
+ if(!canAward()&&mode==='gas'&&needSetup)return `<div class="box pinpad"><h2>第一次設定</h2><p class="mute">請設定老師 PIN 和小助手 PIN（6–8 位數字）。設定後就不能在這裏再設定，請記好。</p><input id="pinT" type="password" inputmode="numeric" placeholder="老師 PIN" aria-label="老師 PIN"><input id="pinH" type="password" inputmode="numeric" placeholder="小助手 PIN" aria-label="小助手 PIN" style="margin-top:8px;width:100%"><button class="btn pri" data-act="init-pins" style="width:100%;margin-top:10px">設定</button></div>`;
+ if(!canAward()&&mode==='gas')return `<div class="box pinpad"><h2>老師登入</h2><p class="mute">輸入老師或小助手的 PIN 碼。</p><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><button class="btn pri" data-act="login" style="width:100%;margin-top:10px">登入</button></div>`;
+ if(!canAward())return `<div class="box empty"><h2>只限老師使用</h2><p class="mute">你現在只可以查看。如需加分權限，請老師在分享設定把你設為「Contributor」。</p></div>`;
+ if(!adminOpen())return `<div class="box pinpad"><h2>課室鎖</h2><p class="mute">輸入 PIN 碼解鎖後台。</p><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><button class="btn pri" data-act="unlock" style="width:100%;margin-top:10px">解鎖</button></div>`;
+ if(!V.c)return emptyView();
+ const T=[['p','個人加分'],['g','小組加分'],['pick','隨機點名'],['draw','抽卡'],['shop','兌換'],['mon','精靈'],['log','紀錄']];if(role==='teacher')T.push(['set','管理']);
+ if(!T.some(t=>t[0]===atab))atab='p';
+ const body={p:adPersonal,g:adGroup,pick:adPick,draw:adDraw,shop:adShop,mon:adMon,log:adLog,set:adSet}[atab]();
+ return `<div class="row"><h2 style="margin:0">後台</h2><span class="sp tiny">${role==='teacher'?'老師':'小助手'}${mode==='gas'?'　<button class="btn sm" data-act="logout">登出</button>':''}${V.c.pin&&mode!=='gas'?'　<button class="btn sm" data-act="lock">上鎖</button>':''}</span></div>
+ <div class="tabs" style="margin-top:10px">${T.map(t=>`<button class="${t[0]===atab?'on':''}" data-atab="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`}
+
+function stuChips(){const blk=(name,list,gid)=>`<div class="gsel"><button class="glab" ${gid?`data-selg="${esc(gid)}"`:''}>${esc(name)} ${gid?'<span class="tiny">（全選）</span>':''}</button><div class="chips">${list.map(s=>`<button class="chip ${sel.has(s.id)?'on':''}" data-s="${esc(s.id)}">${esc(s.no)} ${esc(s.name)}<small>${s.exp||0}</small></button>`).join('')}</div></div>`;
+ const un=V.St.filter(s=>!V.Gm[s.gid]);return V.G.map(g=>blk(g.name,g.mem,g.id)).join('')+(un.length?blk('未分組',un,''):'')}
+function adPersonal(){return `${V.St.length?stuChips():'<p class="mute">未有學生，請到「管理」加入名單。</p>'}
+ <div class="dock"><div class="row" style="margin-bottom:8px"><span>已選 <b id="selN">${sel.size}</b> 人</span><button class="btn sm" data-act="selall">全班</button><button class="btn sm" data-act="selnone">清除</button></div>
+ <div class="cats">${V.c.cats.per.map((c,i)=>`<button class="cat" data-pc="${i}">${esc(c.n)} <b>+${c.p}</b></button>`).join('')}</div>
+ <div class="row" style="margin-top:8px"><input id="pcN" placeholder="其他原因" style="flex:1 1 140px"><input id="pcP" type="number" min="1" max="50" value="1" style="width:80px" aria-label="分數"><button class="btn pri" data-act="pcustom">加分</button></div></div>`}
+function adGroup(){const c=V.c;
+ return `<section class="box"><h3>課堂結算</h3><p class="tiny">下課前逐組剔選做到的項目，按「結算本節」一次過加分。</p><div class="scroll"><table><tr><th>小組</th>${c.cats.cls.map(x=>`<th class="c">${esc(x.n)}<br><span class="tiny">+${x.p}</span></th>`).join('')}</tr>
+ ${V.G.map(g=>`<tr><td><b>${esc(g.name)}</b></td>${c.cats.cls.map((x,i)=>`<td class="c"><input type="checkbox" id="ck-${esc(g.id)}-${i}" data-ck="${esc(g.id)}" data-ci="${i}" aria-label="${esc(g.name)} ${esc(x.n)}"></td>`).join('')}</tr>`).join('')}</table></div>
+ <div class="row" style="margin-top:10px"><button class="btn sm" data-act="ckall">全部剔選</button><button class="btn pri sp" data-act="settle">結算本節</button></div></section>
+ <section class="box" style="margin-top:16px"><h3>分組任務／其他</h3><p class="tiny">先選小組，再按項目。</p><div class="chips">${V.G.map(g=>`<button class="chip ${gsel.has(g.id)?'on':''}" data-gs="${esc(g.id)}">${esc(g.name)}</button>`).join('')}</div>
+ <div class="cats" style="margin-top:10px">${c.cats.task.map((x,i)=>`<button class="cat" data-tc="${i}">${esc(x.n)} <b>+${x.p}</b></button>`).join('')}</div>
+ <div class="row" style="margin-top:8px"><input id="gcN" placeholder="其他原因" style="flex:1 1 140px"><input id="gcP" type="number" min="1" max="50" value="1" style="width:80px" aria-label="分數"><button class="btn pri" data-act="gcustom">加分</button></div></section>`}
+function adPick(){return `<section class="box"><h3>隨機點名</h3><p class="tiny">抽一位同學答問，答對可直接加分。</p><div class="row"><select id="pkScope"><option value="">全班</option>${V.G.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><button class="btn pri" data-act="pick">抽一位</button><button class="btn" data-act="pickg">抽一組</button></div><div class="wheel" id="wheel">？</div><div class="row" id="pickAct" style="justify-content:center"></div></section>`}
+function adDraw(){const c=V.c;return `<div class="two" style="margin-top:0"><section class="box"><h3>成語卡（個人靈果）</h3><select id="drS" style="width:100%"><option value="">— 選擇學生 —</option>${studentOptions(LS.get('zl-drs'))}</select><p id="drInfo" class="tiny"></p><div class="row"><button class="btn gem" data-act="draw1">抽一次 <i class="fr"></i>${c.cost.card}</button><button class="btn gem" data-act="draw10">十連抽 <i class="fr"></i>${c.cost.card*9}</button></div></section>
+ <section class="box"><h3>配飾扭蛋（小組靈果）</h3><select id="drG" style="width:100%"><option value="">— 選擇小組 —</option>${V.G.map(g=>`<option value="${esc(g.id)}">${esc(g.name)}（靈果 ${g.gem||0}）</option>`).join('')}</select><p class="tiny">配飾只改變靈獸外觀。</p><button class="btn gem" data-act="dracc">扭一次 <i class="fr"></i>${c.cost.acc}</button></section></div>`}
+function adShop(){return `<section class="box"><h3>兌換獎勵</h3><div class="scroll"><table><tr><th>獎勵</th><th>對象</th><th>價錢</th><th>兌換給</th><th></th></tr>${V.c.rewards.map((r,i)=>`<tr><td>${esc(r.n)}</td><td>${esc(r.s)}</td><td class="gemv"><i class="fr"></i>${r.c}</td><td><select id="rd-${i}" aria-label="兌換對象">${r.s==='小組'?V.G.map(g=>`<option value="g:${esc(g.id)}">${esc(g.name)}（靈果 ${g.gem||0}）</option>`).join(''):V.St.map(s=>`<option value="s:${esc(s.id)}">${esc(s.no)} ${esc(s.name)}（靈果 ${s.gem||0}）</option>`).join('')}</select></td><td><button class="btn sm gem" data-rd="${i}">兌換</button></td></tr>`).join('')}</table></div></section>`}
+function adMon(){return `<p class="mute">每組派代表出來，從三隻隨機的蛋中選一隻。蛋殼顏色暗示屬性，牠會隨小組成長而進化。</p><div class="hatch">${V.G.map(g=>`<div class="box"><b>${esc(g.name)}</b>${g.mon?monSVG(g.mon.seed,g.stage,{wear:g.wear}):eggSVG(g.id.length*13+1)}
+ ${g.mon?`<div class="row"><input id="nk-${esc(g.id)}" value="${esc(g.mon.nick||'')}" placeholder="${esc(gene(g.mon.seed).names[g.stage-1])}" style="width:140px" aria-label="暱稱"><button class="btn sm" data-rename="${esc(g.id)}">改名</button></div>${role==='teacher'?`<button class="btn sm" data-egg="${esc(g.id)}">重新抽蛋</button>`:''}`:`<button class="btn pri" data-egg="${esc(g.id)}">抽蛋</button>`}</div>`).join('')||'<p class="mute">請先到「管理」建立小組。</p>'}</div>`}
+function adLog(){const list=V.evs.filter(e=>e.ty!=='hatch').slice(0,40);return `<section class="box"><h3>最近紀錄</h3><p class="tiny">按錯了？按「撤銷」會把分數或靈果還原。</p>${list.length?`<ul class="feed">${list.map(e=>`<li><time>${fmtT(e.t)}</time><span style="flex:1">${evText(e)}</span><button class="btn sm" data-undo="${esc(e.i)}" data-d="${esc(e.d)}">撤銷</button></li>`).join('')}</ul>`:'<p class="mute">沒有紀录。</p>'}</section>`}
+function adSet(){const c=V.c,ln=a=>a.map(x=>x.n+' '+x.p).join('\n');
+ return `<section class="box"><h3>班別</h3><div class="row"><input id="cName" value="${esc(c.name)}" aria-label="班名"><button class="btn" data-act="cname">改名</button><button class="btn" data-act="mk-class">新增另一班</button><button class="btn" data-act="mk-demo">載入示範班</button><button class="btn sp" data-act="del-class" style="color:var(--bad)">刪除此班</button></div></section>
+ <section class="box" style="margin-top:16px"><h3>小組</h3><div class="row" style="margin-bottom:10px"><button class="btn" data-act="add-group">新增一組</button><input id="nG" type="number" min="1" max="12" value="6" style="width:80px" aria-label="組數"><button class="btn" data-act="mk-groups">補足至此組數</button><button class="btn" data-act="shuffle">把未分組學生隨機分組</button></div>
+ <div class="chips">${V.G.map(g=>`<span class="chip"><input data-gname="${esc(g.id)}" value="${esc(g.name)}" style="width:110px;min-height:36px" aria-label="組名"> ${g.mem.length}人 <button class="btn sm" data-delg="${esc(g.id)}" aria-label="刪除${esc(g.name)}">×</button></span>`).join('')}</div></section>
+ <section class="box" style="margin-top:16px"><h3>學生（${V.St.length} 人）</h3><details><summary>批量加入學生</summary><p class="tiny">每行一位：學號 姓名（例如「12 陳子朗」）。建議只用名字或暱稱，保護私隱。</p><textarea id="bulk"></textarea><button class="btn pri" data-act="add-students">加入</button></details>
+ <div class="scroll"><table><tr><th>學號</th><th>姓名</th><th>小組</th><th>經驗</th><th>靈果</th><th></th></tr>${V.St.map(s=>`<tr><td><input data-sf="no" data-sid="${esc(s.id)}" value="${esc(s.no)}" style="width:64px" aria-label="學號"></td><td><input data-sf="name" data-sid="${esc(s.id)}" value="${esc(s.name)}" style="width:120px" aria-label="姓名"></td><td><select data-sf="gid" data-sid="${esc(s.id)}" aria-label="小組"><option value="">未分組</option>${V.G.map(g=>`<option value="${esc(g.id)}"${g.id===s.gid?' selected':''}>${esc(g.name)}</option>`).join('')}</select></td><td>${s.exp||0}</td><td>${s.gem||0}</td><td><button class="btn sm" data-dels="${esc(s.id)}">刪除</button></td></tr>`).join('')}</table></div></section>
+ <section class="box" style="margin-top:16px"><h3>規則設定</h3><p class="tiny">每行一項：名稱 分數。獎勵：名稱 價錢 個人／小組。</p>
+ <div class="two" style="margin-top:0"><div><label for="t-cls">小組課堂表現</label><textarea id="t-cls">${esc(ln(c.cats.cls))}</textarea><label for="t-task">小組任務</label><textarea id="t-task">${esc(ln(c.cats.task))}</textarea></div><div><label for="t-per">個人加分</label><textarea id="t-per">${esc(ln(c.cats.per))}</textarea><label for="t-rw">獎勵</label><textarea id="t-rw">${esc(c.rewards.map(r=>r.n+' '+r.c+' '+r.s).join('\n'))}</textarea></div></div>
+ <div class="row"><label>成獸 Lv <input id="e1" type="number" value="${c.evo[0]}" style="width:70px"></label><label>神獸 Lv <input id="e2" type="number" value="${c.evo[1]}" style="width:70px"></label><label>組員貢獻倍數 <input id="mu" type="number" step="0.5" value="${c.mult}" style="width:70px"></label><label>抽卡價 <input id="cc" type="number" value="${c.cost.card}" style="width:70px"></label><label>扭蛋價 <input id="ca" type="number" value="${c.cost.acc}" style="width:70px"></label><label>學生每日自抽上限 <input id="dl" type="number" min="0" value="${c.daily??10}" style="width:70px"></label></div>
+ <div class="row" style="margin-top:8px"><label>全班目標 <input id="gn" value="${esc(c.goal.n)}" style="width:160px"></label><label>目標經驗 <input id="gt" type="number" value="${c.goal.t}" style="width:100px"></label><button class="btn pri sp" data-act="save-rules">儲存規則</button></div></section>
+ <section class="box" style="margin-top:16px"><h3>${mode==='gas'?'小助手 PIN':'課室鎖 PIN'}</h3><p class="tiny">${mode==='gas'?'把小助手 PIN 交給你授權的學生，他們登入後可以加分，但不能進入「管理」。':'在投影機電腦上防止學生誤按。這只是介面鎖，真正的權限由分享設定控制。留空即取消。'}</p><div class="row"><input id="newPin" type="password" inputmode="numeric" placeholder="新 PIN（4–8 位數字）" aria-label="新 PIN"><button class="btn" data-act="set-pin">設定</button></div></section>
+ ${mode==='gas'?`<section class="box" style="margin-top:16px"><h3>學生抽卡碼</h3><p class="tiny">每位學生一個 6 位碼。學生在「我的進度」輸入後，可以用自己的靈果抽成語卡，但不能加分，也不能替別人抽。抽卡碼存在試算表的隱藏工作表，其他人看不到。</p><div class="row"><button class="btn pri" data-act="show-codes">顯示抽卡碼／列印</button><button class="btn" data-act="gen-codes">替未有碼的學生生成</button><button class="btn" data-act="reset-codes" style="color:var(--bad)">全部重設</button></div></section>`:''}
+ <section class="box" style="margin-top:16px"><h3>備份</h3><div class="row"><button class="btn" data-act="export">複製此班資料</button><button class="btn" data-act="import">匯入（取代此班）</button></div><textarea id="bk" placeholder="匯入時把備份資料貼在這裏" style="margin-top:8px"></textarea></section>`}
+
+/* ---------- 動作 ---------- */
+function stages(){const m={};V.G.forEach(g=>m[g.id]=[g.stage,g.L]);return m}
+function celebrate(before){const now=derive();V=now;for(const g of now.G){const b=before[g.id];if(!b||!g.mon)continue;
+ if(g.stage>b[0]){const gn=gene(g.mon.seed);openModal(`<div class="big" style="text-align:center"><h2>咦？${esc(g.name)}的靈獸有變化！</h2><div class="chain"><div>${monSVG(g.mon.seed,b[0])}<div class="tiny">${esc(gn.names[b[0]-1])}</div></div><div style="display:grid;place-items:center;font:700 40px var(--fh)">→</div><div class="pop">${monSVG(g.mon.seed,g.stage,{wear:g.wear})}<div><b>${esc(gn.names[g.stage-1])}</b></div></div></div><p>恭喜！進化成${STG[g.stage-1]}！</p></div>`);return}
+ if(g.L>b[1])toast(`${g.name}的靈獸升到 Lv${g.L}！`)}}
+function award(k,ids,n,p){p=Math.round(+p);if(!ids.length)return toast(k==='s'?'請先選擇學生':'請先選擇小組');if(!(p>0))return toast('分數要大於 0');
+ const before=stages(),t=Date.now(),ops=[],evs=[];
+ for(const id of ids){const path=PT(k,id);if(!D[path])continue;const d=clone(D[path]);d.exp=(d.exp||0)+p;d.gem=(d.gem||0)+p;if(k==='s'){d.stats=d.stats||{};d.stats[n]=(d.stats[n]||0)+1}d.last=t;ops.push({path,data:d});evs.push({i:uid(),t,k,id,n,p,m:p,ty:'award'})}
+ ops.push(dayOp(evs));commit(ops);toast(`${n} +${p}：${ids.length} ${k==='s'?'位同學':'組'}`);celebrate(before)}
+function undo(d,i){const path=`${cpath()}/days/${d}`;if(!D[path])return;const day=clone(D[path]),e=(day.ev||[]).find(x=>x.i===i);if(!e)return;const tp=PT(e.k,e.id),ops=[];
+ if(D[tp]){const doc=clone(D[tp]);doc.exp=(doc.exp||0)-(e.p||0);doc.gem=(doc.gem||0)-(e.m||0);
+  if(e.ty==='award'&&e.k==='s'&&doc.stats?.[e.n])doc.stats[e.n]--;
+  if(e.x&&doc.cards?.[e.x]){doc.cards[e.x]--;if(!doc.cards[e.x])delete doc.cards[e.x]}
+  if(e.a&&doc.acc?.[e.a]){doc.acc[e.a]--;if(!doc.acc[e.a]){delete doc.acc[e.a];if(doc.wear===e.a)doc.wear=''}}
+  ops.push({path:tp,data:doc})}
+ day.ev=day.ev.filter(x=>x.i!==i);ops.push({path,data:day});commit(ops);toast('已撤銷')}
+function roll(pity){if(pity>=9)return Math.random()<2/12?3:2;let x=Math.random()*100;for(let r=0;r<RAR.length;r++){if((x-=RAR[r].w)<0)return r}return 0}
+function drawCards(sid,times){const path=PT('s',sid);if(!D[path])return toast('請先選擇學生');const s=clone(D[path]),cost=times===10?V.c.cost.card*9:V.c.cost.card;
+ if((s.gem||0)<cost)return toast(`靈果不足：需要 ${cost}，現有 ${s.gem||0}`);
+ s.gem-=cost;s.cards=s.cards||{};let pity=s.pity||0;const t=Date.now(),res=[],evs=[];
+ for(let k=0;k<times;k++){const r=roll(pity);pity=r>=2?0:pity+1;const pool=CARDS.filter(c=>c.r===r),c=pool[rnd(pool.length)],dup=!!s.cards[c.id];s.cards[c.id]=(s.cards[c.id]||0)+1;const ref=dup?2:0;s.gem+=ref;res.push({c,dup});evs.push({i:uid(),t:t+k,k:'s',id:sid,n:'抽卡',p:0,m:(k===0?-cost:0)+ref,x:c.id,ty:'card'})}
+ s.pity=pity;commit([{path,data:s},dayOp(evs)]);LS.set('zl-drs',sid);
+ showDraw(s.name,res,s.gem)}
+function showDraw(name,res,gem){openModal(`<h2>${esc(name)} 的抽卡結果</h2><div class="album reveal">${res.map((x,i)=>`<div>${cardHTML(x.c,1,true).replace('class="card','style="animation-delay:'+(i*.15)+'s" class="card')}${x.dup?'<div class="tiny" style="text-align:center">重複 +2 靈果</div>':'<div class="tiny" style="text-align:center;color:var(--ok)">新卡！</div>'}</div>`).join('')}</div><p class="tiny" style="margin-top:12px">剩餘靈果 <i class="fr"></i>${gem}</p>`)}
+let drawing=false;
+function stuDraw(times){const au=stuAuth();if(!au||drawing)return;drawing=true;
+ gs('studentDraw',au.code,times).then(r=>{const o=JSON.parse(r);showDraw(V.Sm[au.sid]?.name||'',o.res.map(x=>({c:CM[x.id],dup:x.dup})),o.gem);return gasLoad()},er=>{toast(er.message||'抽卡失敗');if(/抽卡碼/.test(er.message||''))LS.set('zl-stu','')}).finally(()=>{drawing=false;refresh()})}
+function showCodes(){gs('getCodes',gasPin,cid).then(r=>{const m=JSON.parse(r||'{}'),url=location.href.split('#')[0];
+ openModal(`<h2>學生抽卡碼</h2><p class="tiny noprint">剪開派給學生。學生打開網址 → 我的進度 → 輸入抽卡碼。弄丟了可按「重設」換一個新碼。</p><div class="row noprint" style="margin-bottom:10px"><button class="btn" data-act="print">列印</button><button class="btn" data-act="gen-codes">替未有碼的學生生成</button></div>
+ <div class="codecards">${V.St.map(s=>`<div class="codecard"><div class="tiny">${esc(V.c.name)}　No.${esc(s.no)}</div><b>${esc(s.name)}</b><div class="num code">${esc(m[s.id]||'未生成')}</div><div class="tiny">${esc(url)}</div><button class="btn sm noprint" data-rcode="${esc(s.id)}">重設</button></div>`).join('')}</div>`)},er=>toast(er.message||'讀取失敗'))}
+function drawAcc(gid){const path=PT('g',gid);if(!D[path])return toast('請先選擇小組');const g=clone(D[path]),cost=V.c.cost.acc;if((g.gem||0)<cost)return toast(`小組靈果不足：需要 ${cost}，現有 ${g.gem||0}`);
+ const r=roll(0),pool=ACC.filter(a=>a.r===r),a=pool[rnd(pool.length)],dup=!!(g.acc?.[a.id]),ref=dup?5:0;g.acc=g.acc||{};g.acc[a.id]=(g.acc[a.id]||0)+1;g.gem=g.gem-cost+ref;if(!dup)g.wear=a.id;
+ commit([{path,data:g},dayOp([{i:uid(),t:Date.now(),k:'g',id:gid,n:'扭蛋',p:0,m:-cost+ref,a:a.id,ty:'acc'}])]);const gv=V.Gm[gid];
+ openModal(`<h2>${esc(g.name)} 扭到了……</h2><div class="big pop">${g.mon?monSVG(g.mon.seed,gv.stage,{wear:a.id}):''}</div><p style="text-align:center;font:700 24px var(--fh)"><span style="color:${RAR[r].c}">${RAR[r].n}</span>　${esc(a.n)}</p><p class="tiny" style="text-align:center">${dup?'已經有這件配飾，退回 5 靈果。':'已經替靈獸戴上！'}</p>`)}
+function redeem(i){const r=V.c.rewards[i],v=$('#rd-'+i)?.value;if(!v)return;const [k,id]=v.split(':'),path=PT(k,id),d=clone(D[path]);if((d.gem||0)<r.c)return toast(`靈果不足：需要 ${r.c}，現有 ${d.gem||0}`);
+ d.gem-=r.c;commit([{path,data:d},dayOp([{i:uid(),t:Date.now(),k,id,n:'兌換：'+r.n,p:0,m:-r.c,ty:'redeem'}])]);toast(`${d.name} 兌換了「${r.n}」`)}
+function eggPicker(gid){const seeds=[1,2,3].map(()=>1+rnd(2e9));const g=V.Gm[gid];
+ openModal(`<h2>${esc(g.name)}：選一隻蛋</h2><p class="mute">每隻蛋裏的靈獸都是隨機生成的，世上獨一無二。</p><div class="eggs">${seeds.map(s=>`<button class="egg" data-eggpick="${s}" data-gid="${esc(gid)}" aria-label="選這隻蛋">${eggSVG(s)}</button>`).join('')}</div>`)}
+function hatch(gid,seed){const gn=gene(seed),E=EL[gn.el];
+ openModal(`<h2 style="text-align:center">蛋裂開了！</h2><div class="big pop">${monSVG(seed,1)}</div><p style="text-align:center"><span class="tag" style="--t:${E.t}">${E.zh}屬性</span>　牠叫 <b>${esc(gn.names[0])}</b>${gn.el==='light'||gn.el==='ink'?'　✦ 稀有屬性！':''}</p>
+ <div class="row" style="justify-content:center"><input id="hn" placeholder="替牠改個暱稱（可留空）" aria-label="暱稱"><button class="btn pri" data-hatchok="${seed}" data-gid="${esc(gid)}">就是牠了！</button></div>`)}
+function bulkAdd(txt){const lines=txt.split('\n').map(x=>x.trim()).filter(Boolean),ops=[];let n=V.St.reduce((a,s)=>Math.max(a,+s.no||0),0);
+ for(const l of lines){const m=l.match(/^(\d+)[\s,，.、]+(.+)$/);const no=m?m[1]:String(++n),name=(m?m[2]:l).slice(0,20);ops.push({path:`${cpath()}/students/s${uid()}`,data:{no,name,gid:'',exp:0,gem:0,stats:{},cards:{},pity:0}})}
+ if(ops.length){commit(ops);toast(`已加入 ${ops.length} 位學生`)}}
+function shuffle(){const un=V.St.filter(s=>!V.Gm[s.gid]);if(!V.G.length||!un.length)return toast('沒有未分組學生，或還未建立小組');
+ const sizes=Object.fromEntries(V.G.map(g=>[g.id,g.mem.length])),ops=[];un.sort(()=>Math.random()-.5).forEach(s=>{const g=V.G.slice().sort((a,b)=>sizes[a.id]-sizes[b.id])[0];sizes[g.id]++;const d=clone(D[PT('s',s.id)]);d.gid=g.id;ops.push({path:PT('s',s.id),data:d})});commit(ops);toast('已隨機分組')}
+function parseList(t){return t.split('\n').map(l=>l.trim().match(/^(.+?)\s+(\d+)$/)).filter(Boolean).map(m=>({n:m[1].slice(0,24),p:+m[2]}))}
+function saveRules(){const c=clone(D[cpath()]),v=id=>$('#'+id).value;
+ const cls=parseList(v('t-cls')),task=parseList(v('t-task')),per=parseList(v('t-per'));
+ const rw=v('t-rw').split('\n').map(l=>l.trim().match(/^(.+?)\s+(\d+)\s+(個人|小組)$/)).filter(Boolean).map(m=>({n:m[1],c:+m[2],s:m[3]}));
+ if(!cls.length||!task.length||!per.length)return toast('每個加分列表最少要有一項');
+ const e1=+v('e1'),e2=+v('e2');if(!(e1>1&&e2>e1))return toast('神獸等級要高於成獸');
+ Object.assign(c,{cats:{cls,task,per},rewards:rw,evo:[e1,e2],mult:Math.max(0,+v('mu')||0),cost:{card:Math.max(1,+v('cc')||10),acc:Math.max(1,+v('ca')||20)},goal:{n:v('gn').slice(0,30),t:Math.max(1,+v('gt')||1)},daily:Math.max(0,Math.round(+v('dl')||0))});
+ commit([{path:cpath(),data:c}]);toast('規則已儲存')}
+function demo(){const id='demo'+uid().slice(-5),base='classes/'+id,ops=[],c=newClass('3A 中文（示範班）');c.demo=true;c.created=Date.now();ops.push({path:base,data:c});
+ const fam='陳李張黃何林吳劉蔡鄭梁謝',giv=['子朗','曉晴','俊傑','詠琳','浩然','心怡','嘉豪','凱晴','卓謙','穎欣','柏熙','樂瑤','梓軒','芷晴','家樂','思穎','俊希','巧盈','天佑','雅琪','啟賢','慧敏','志明','珮琪','健朗','綺雯'];
+ const gids=[];for(let i=0;i<6;i++){const gid='g'+i;gids.push(gid);const seed=1+rnd(2e9);ops.push({path:`${base}/groups/${gid}`,data:{name:`第${i+1}組`,order:i,exp:20+rnd(i===2?260:90),gem:10+rnd(40),mon:{seed,nick:''},acc:{},wear:'',last:Date.now()-rnd(i===5?9:2)*864e5}})}
+ const ev=[];giv.forEach((g,i)=>{const sid='s'+i,e=rnd(70)+(i%5===0?60:0),cards={};for(let k=0;k<rnd(6);k++){const cc=CARDS[rnd(CARDS.length)];cards[cc.id]=(cards[cc.id]||0)+1}
+  ops.push({path:`${base}/students/${sid}`,data:{no:String(i+1),name:fam[i%fam.length]+g,gid:gids[i%6],exp:e,gem:Math.round(e*.6),stats:{舉手答問:rnd(14),功課準時交:rnd(20),默書90分以上:rnd(3)},cards,pity:0,last:Date.now()-rnd(3)*864e5}});
+  if(i%3===0)ev.push({i:uid(),t:Date.now()-rnd(5)*36e5,k:'s',id:sid,n:'舉手答問',p:1,m:1,ty:'award'})});
+ ev.push({i:uid(),t:Date.now()-2e6,k:'g',id:'g2',n:'任務表現優秀',p:5,m:5,ty:'award'});
+ ops.push({path:`${base}/days/${today()}`,data:{d:today(),ev:ev.sort((a,b)=>a.t-b.t)}});
+ commit(ops);switchClass(id);toast('已載入示範班（範例資料）')}
+function makeClass(){const id='c'+uid(),c=newClass('新班別');commit([{path:'classes/'+id,data:c}]);switchClass(id);view='admin';atab='set';location.hash='admin';refresh()}
+let armed=null;function confirm2(btn,key,fn){if(armed===key){armed=null;fn()}else{armed=key;const t=btn.textContent;btn.textContent='再按一次確認';setTimeout(()=>{if(armed===key){armed=null;btn.textContent=t}},3500)}}
+function subtreeOps(prefix){return Object.keys(D).filter(k=>k===prefix||k.startsWith(prefix+'/')).map(path=>({path,data:null}))}
+function switchClass(id){if(id===cid)return;cid=id;LS.set('zl-cid',id);sel.clear();gsel.clear();unlocked=SS.get('zl-unl-'+id)==='1';subClass();refresh()}
+function pickClass(){const ids=Object.keys(D).filter(k=>/^classes\/[^/]+$/.test(k)).map(k=>k.slice(8));if(cid&&ids.includes(cid))return;const r=LS.get('zl-cid');const n=ids.includes(r)?r:ids.sort()[0]||null;if(n!==cid){cid=n;unlocked=SS.get('zl-unl-'+n)==='1';subClass()}}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-close]');if(!b)return;const d=b.dataset;
+ if(d.close&&e.target===b)return closeModal();
+ if(d.nav){location.hash=d.nav;return}
+ if(d.g)return groupModal(d.g);
+ if(d.atab){atab=d.atab;return render()}
+ if(d.s){sel.has(d.s)?sel.delete(d.s):sel.add(d.s);b.classList.toggle('on');const n=$('#selN');if(n)n.textContent=sel.size;return}
+ if(d.selg){const g=V.Gm[d.selg];const all=g.mem.every(s=>sel.has(s.id));g.mem.forEach(s=>all?sel.delete(s.id):sel.add(s.id));return render()}
+ if(d.gs){gsel.has(d.gs)?gsel.delete(d.gs):gsel.add(d.gs);b.classList.toggle('on');return}
+ if(d.pc){const c=V.c.cats.per[+d.pc];award('s',[...sel],c.n,c.p);sel.clear();return}
+ if(d.tc){const c=V.c.cats.task[+d.tc];award('g',[...gsel],c.n,c.p);gsel.clear();return}
+ if(d.rd)return redeem(+d.rd);
+ if(d.egg)return eggPicker(d.egg);
+ if(d.eggpick)return hatch(d.gid,+d.eggpick);
+ if(d.hatchok){const path=PT('g',d.gid),g=clone(D[path]);g.mon={seed:+d.hatchok,nick:($('#hn').value||'').trim().slice(0,12)};g.last=Date.now();commit([{path,data:g},dayOp([{i:uid(),t:Date.now(),k:'g',id:d.gid,n:'孵化',p:0,m:0,ty:'hatch'}])]);closeModal();return toast('孵化成功！')}
+ if(d.rename){const path=PT('g',d.rename),g=clone(D[path]);g.mon.nick=($('#nk-'+d.rename).value||'').trim().slice(0,12);commit([{path,data:g}]);return toast('已改名')}
+ if(d.wear!==undefined&&d.gid){const path=PT('g',d.gid),g=clone(D[path]);g.wear=d.wear;commit([{path,data:g}]);return groupModal(d.gid)}
+ if(d.undo)return undo(d.d,d.undo);
+ if(d.delg)return confirm2(b,'g'+d.delg,()=>{const ops=[{path:PT('g',d.delg),data:null}];V.Gm[d.delg].mem.forEach(s=>{const x=clone(D[PT('s',s.id)]);x.gid='';ops.push({path:PT('s',s.id),data:x})});commit(ops)});
+ if(d.dels)return confirm2(b,'s'+d.dels,()=>{commit([{path:PT('s',d.dels),data:null}]);sel.delete(d.dels)});
+ if(d.rcode)return gs('resetCode',gasPin,cid,d.rcode).then(showCodes,er=>toast(er.message));
+ if(d.award){const [k,id,n,p]=d.award.split('|');return award(k,[id],n,+p)}
+ const a=d.act;if(!a)return;
+ ({
+  'mk-class':makeClass,'mk-demo':demo,
+  selall:()=>{V.St.forEach(s=>sel.add(s.id));render()},selnone:()=>{sel.clear();render()},
+  pcustom:()=>{award('s',[...sel],($('#pcN').value||'其他').trim().slice(0,20),$('#pcP').value);sel.clear()},
+  gcustom:()=>{award('g',[...gsel],($('#gcN').value||'其他').trim().slice(0,20),$('#gcP').value);gsel.clear()},
+  ckall:()=>document.querySelectorAll('[data-ck]').forEach(x=>x.checked=true),
+  settle:()=>{const before=stages(),t=Date.now(),ops=[],evs=[];V.G.forEach(g=>{const its=[...document.querySelectorAll(`[data-ck="${CSS.escape(g.id)}"]:checked`)].map(x=>V.c.cats.cls[+x.dataset.ci]);if(!its.length)return;const p=its.reduce((s,x)=>s+x.p,0),doc=clone(D[PT('g',g.id)]);doc.exp=(doc.exp||0)+p;doc.gem=(doc.gem||0)+p;doc.last=t;ops.push({path:PT('g',g.id),data:doc});evs.push({i:uid(),t,k:'g',id:g.id,n:'課堂表現：'+its.map(x=>x.n).join('、'),p,m:p,ty:'award'})});
+   if(!ops.length)return toast('請先剔選項目');ops.push(dayOp(evs));commit(ops);toast(`已結算 ${evs.length} 組`);celebrate(before)},
+  pick:()=>{const sc=$('#pkScope').value,list=sc?V.Gm[sc].mem:V.St;if(!list.length)return;let n=0;const w=$('#wheel'),iv=setInterval(()=>{w.textContent=list[rnd(list.length)].name;if(++n>14){clearInterval(iv);const s=list[rnd(list.length)];w.textContent=s.name;const c=V.c.cats.per[0];$('#pickAct').innerHTML=`<button class="btn pri" data-award="s|${esc(s.id)}|${esc(c.n)}|${c.p}">答對了 ${esc(c.n)} +${c.p}</button>`}},70)},
+  pickg:()=>{if(!V.G.length)return;let n=0;const w=$('#wheel'),iv=setInterval(()=>{w.textContent=V.G[rnd(V.G.length)].name;if(++n>14){clearInterval(iv);$('#pickAct').innerHTML=''}},70)},
+  draw1:()=>drawCards($('#drS').value,1),draw10:()=>drawCards($('#drS').value,10),dracc:()=>drawAcc($('#drG').value),
+  'add-group':()=>{const n=V.G.length;commit([{path:`${cpath()}/groups/g${uid()}`,data:{name:`第${n+1}組`,order:n,exp:0,gem:0,acc:{},wear:'',last:0}}])},
+  'mk-groups':()=>{const want=Math.min(12,+$('#nG').value||0),ops=[];for(let n=V.G.length;n<want;n++)ops.push({path:`${cpath()}/groups/g${uid()}${n}`,data:{name:`第${n+1}組`,order:n,exp:0,gem:0,acc:{},wear:'',last:0}});if(ops.length)commit(ops)},
+  shuffle,'add-students':()=>{bulkAdd($('#bulk').value)},'save-rules':saveRules,
+  cname:()=>{const c=clone(D[cpath()]);c.name=$('#cName').value.trim().slice(0,30)||c.name;commit([{path:cpath(),data:c}])},
+  'del-class':()=>confirm2(b,'cls',()=>{const ops=subtreeOps(cpath());commit(ops);cid=null;LS.set('zl-cid','');pickClass();refresh()}),
+  'set-pin':()=>{const p=$('#newPin').value.trim();if(p&&!/^\d{4,8}$/.test(p))return toast('PIN 要是 4–8 位數字');
+   if(mode==='gas')return gs('setHelperPin',gasPin,p).then(()=>toast('小助手 PIN 已更新'),er=>toast(er.message||'更新失敗'));
+   const c=clone(D[cpath()]);c.pin=p?hashPin(p):'';commit([{path:cpath(),data:c}]);unlocked=true;SS.set('zl-unl-'+cid,'1');toast(p?'已設定課室鎖':'已取消課室鎖')},
+  export:()=>{const o={};Object.keys(D).filter(k=>k===cpath()||k.startsWith(cpath()+'/')).forEach(k=>o[k]=D[k]);const t=JSON.stringify(o);$('#bk').value=t;navigator.clipboard?.writeText(t).then(()=>toast('已複製，請貼到安全的地方保存'),()=>{$('#bk').select();toast('請手動複製下面的文字')})},
+  import:()=>confirm2(b,'imp',()=>{let o;try{o=JSON.parse($('#bk').value)}catch(er){return toast('備份資料格式不正確')}const keys=Object.keys(o).filter(k=>/^classes\/[A-Za-z0-9_-]+(\/(groups|students|days)\/[A-Za-z0-9_-]+)?$/.test(k));if(!keys.length)return toast('找不到班別資料');
+   const ops=subtreeOps(cpath()).concat(keys.map(k=>({path:k,data:o[k]})));commit(ops);const nc=keys.find(k=>/^classes\/[^/]+$/.test(k));if(nc)switchClass(nc.slice(8));toast('已匯入')}),
+  unlock:()=>{const p=$('#pinIn').value.trim();if(hashPin(p)===V.c.pin){unlocked=true;SS.set('zl-unl-'+cid,'1');render()}else toast('PIN 不正確')},
+  lock:()=>{unlocked=false;SS.set('zl-unl-'+cid,'');location.hash='home'},
+  login:()=>{const p=$('#pinIn').value.trim();gs('role',p).then(r=>{if(!r)return toast('PIN 不正確');role=r;gasPin=p;SS.set('zl-pin',p);render()},er=>toast(er.message||'登入失敗'))},
+  'stu-login':()=>{const code=($('#stuCode').value||'').trim().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(code))return toast('抽卡碼是 6 個英文字母或數字');gs('studentLogin',code).then(r=>{if(!r)return toast('抽卡碼不正確');const o=JSON.parse(r);LS.set('zl-stu',JSON.stringify({...o,code}));if(o.cid!==cid)switchClass(o.cid);render()},er=>toast(er.message||'登入失敗'))},
+  'stu-logout':()=>{LS.set('zl-stu','');render()},
+  sdraw1:()=>stuDraw(1),sdraw10:()=>stuDraw(10),
+  'init-pins':()=>{const t=$('#pinT').value.trim(),h=$('#pinH').value.trim();if(!/^\d{6,8}$/.test(t)||!/^\d{6,8}$/.test(h)||t===h)return toast('兩個 PIN 都要是 6–8 位數字，而且不能相同');gs('initPins',t,h).then(()=>{needSetup=false;role='teacher';gasPin=t;SS.set('zl-pin',t);toast('已設定，你現在以老師身分登入');render()},er=>toast(er.message||'設定失敗'))},
+  'show-codes':showCodes,'gen-codes':()=>gs('genCodes',gasPin,cid,false).then(showCodes,er=>toast(er.message)),
+  'reset-codes':()=>confirm2(b,'rc',()=>gs('genCodes',gasPin,cid,true).then(()=>{toast('已重設全班抽卡碼，舊碼即時失效');showCodes()},er=>toast(er.message))),
+  print:()=>window.print(),
+  logout:()=>{role='viewer';gasPin='';SS.set('zl-pin','');location.hash='home';render()}
+ }[a]||(()=>{}))()});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if(t.id==='clsSel')return switchClass(t.value);
+ if(t.id==='meSel'){meSid=t.value;LS.set('zl-me-'+cid,t.value);return render()}
+ if(t.id==='drS'){const s=V.Sm[t.value];$('#drInfo').textContent=s?`${s.name} 有 <i class="fr"></i>${s.gem||0} 靈果，已收集 ${Object.keys(s.cards||{}).length} 種卡`:'';return}
+ if(d.sf){const path=PT('s',d.sid),s=clone(D[path]);s[d.sf]=t.value.trim().slice(0,20);commit([{path,data:s}]);return}
+ if(d.gname){const path=PT('g',d.gname),g=clone(D[path]);g.name=t.value.trim().slice(0,16)||g.name;commit([{path,data:g}])}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.id==='pinIn')document.querySelector('[data-act=unlock],[data-act=login]')?.click()});
+function route(){const h=location.hash.slice(1);view=['home','me','dex','rules','admin'].includes(h)?h:'home';closeModal();refresh();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+
+/* ---------- 儲存模式 ---------- */
+let subs=[];
+function replaceCol(col,sn){const pre=col+'/';for(const k of Object.keys(D))if(k.startsWith(pre)&&!k.slice(pre.length).includes('/'))delete D[k];sn.docs.forEach(x=>{D[pre+x.id]=x.data()})}
+function subClass(){subs.forEach(u=>u());subs=[];if(mode!=='cloud'||!cid)return;const base='classes/'+cid,err=()=>setStatus('雲端連線中斷，請重新整理');
+ for(const c of['groups','students'])subs.push(db.collection(base+'/'+c).onSnapshot(sn=>{replaceCol(base+'/'+c,sn);refresh()},err));
+ subs.push(db.collection(base+'/days').orderBy('d','desc').limit(45).onSnapshot(sn=>{replaceCol(base+'/days',sn);refresh()},err))}
+const API_URL=(document.querySelector('meta[name=shanhai-api]')?.content||'').trim();
+const gs=(fn,...a)=>window.google?.script?.run?new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...a))
+ :fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a})}).then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j.result});
+async function gasLoad(){const txt=await gs('load');if(pending)return;D=JSON.parse(txt||'{}');pickClass();refresh()}
+async function initGas(){mode='gas';setStatus('Google 試算表同步');store.write=ops=>gs('write',gasPin,JSON.stringify(ops));
+ needSetup=!!(await gs('needsSetup').catch(()=>false));const p=SS.get('zl-pin');if(p){const r=await gs('role',p).catch(()=>'');if(r){role=r;gasPin=p}}
+ await gasLoad();setInterval(()=>{if(document.visibilityState==='visible'&&!pending)gasLoad().catch(()=>{})},30000)}
+function initLocal(note){mode='local';role='teacher';try{D=JSON.parse(LS.get(KEY)||'{}')}catch(e){D={}}store.write=async()=>LS.set(KEY,JSON.stringify(D));setStatus(note||'本機模式：資料只存在這個瀏覽器');pickClass();refresh()}
+async function initCloud(){mode='cloud';setStatus('連線中…');let user=null;try{user=await claude.use('user')}catch(e){}
+ try{const ce=user?await user.canEdit():null,cw=user?await user.can('data.write'):null;role=ce?'teacher':cw===false?'viewer':'helper'}catch(e){role='helper'}
+ store.write=async ops=>{for(const o of ops){const r=db.doc(o.path);if(o.data==null)await r.delete();else await r.set(o.data)}};
+ const tm=setTimeout(()=>setStatus('資料暫時未能讀取，可能不是最新'),10000);
+ db.collection('classes').onSnapshot(sn=>{if(!sn.metadata.fromCache){clearTimeout(tm);setStatus('雲端同步中')}replaceCol('classes',sn);pickClass();refresh()},()=>{clearTimeout(tm);setStatus('未能讀取雲端資料')})}
+async function init(){route();
+ if(window.google?.script?.run||API_URL)return initGas().catch(e=>initLocal('未能連接試算表，暫用本機模式'));
+ if(window.claude?.use){setStatus('連線中…');const r=await Promise.race([claude.use('db').catch(()=>null),new Promise(res=>setTimeout(()=>res('t'),15000))]);
+  if(r&&r!=='t'){db=r;return initCloud()}return initLocal(r==='t'?'雲端未回應，暫用本機模式':'未登入雲端，暫用本機模式')}
+ initLocal()}
+init();
+}
+</script>
+</body>
+</html>
