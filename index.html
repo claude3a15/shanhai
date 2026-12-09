@@ -123,7 +123,9 @@ input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--exp)
 .card .ch{font:700 26px/1.15 var(--fh);writing-mode:horizontal-tb;letter-spacing:.06em}
 .card .rr{position:absolute;top:4px;left:6px;font:700 12px var(--fn);color:var(--rc)}
 .card .cnt{position:absolute;top:4px;right:6px;font-size:14px;font-weight:700}
-.card .mn{font-size:13.5px;color:var(--mute);margin-top:6px;line-height:1.35}
+.card .mn{font-size:13.5px;color:var(--mute);margin-top:6px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+button.card{font:inherit;color:inherit;cursor:pointer;width:100%}button.card:hover{transform:translateY(-2px)}button.card:focus-visible{outline:3px solid var(--rc);outline-offset:2px}
+.cdet h3{margin:14px 0 4px}.cdet p{margin:0;font-size:20px;line-height:1.6}.cdet p.tiny{font-size:15px;margin-top:16px}.cbig{font:700 44px/1.2 var(--fh);letter-spacing:.08em;margin:10px 0 0;color:var(--ink)}
 .card.no{border-style:dashed;background:var(--soft2);--rc:var(--soft)}
 .card.no .ch{color:var(--mute);opacity:.5}
 .card.SSR{box-shadow:0 0 14px #f2a10c88}
@@ -159,7 +161,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .future{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 .future .box{border-style:dashed}
 @media(max-width:760px){.two{grid-template-columns:1fr}.goal{grid-template-columns:1fr}.feed li time{width:78px}}
-@media(max-width:600px){.dock .cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dock .cat{flex:none}.logo h1{font-size:34px}.field{height:150px}.field svg{width:130px;height:130px}.status{display:none}}
+@media(max-width:600px){.album{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.card{padding:6px 4px;border-width:2px}.card .ch{font-size:17px;letter-spacing:0;white-space:nowrap}.card .mn{font-size:12px;-webkit-line-clamp:3}.card .rr,.card .cnt{font-size:11px}.cbig{font-size:36px}.dock .cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.dock .cat{flex:none}.logo h1{font-size:34px}.field{height:150px}.field svg{width:130px;height:130px}.status{display:none}}
 .codecards{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
 .codecard{border:2px dashed var(--bd);border-radius:10px;padding:10px;display:grid;gap:2px;justify-items:start}
 .codecard b{font:700 23px var(--fh)}.codecard .code{font-size:18px;letter-spacing:.2em;margin:6px 0}.codecard .tiny{overflow-wrap:anywhere}
@@ -213,13 +215,174 @@ const BEATS={metal:'wood',wood:'earth',earth:'water',water:'fire',fire:'metal',l
 const BEAST={fire:['畢方','狰'],water:['文鰩','赤鱬','冉遺'],wood:['鹿蜀','當康','狌狌'],metal:['乘黃','天馬','孟極'],earth:['夔','陸吾','土螻'],light:['九尾狐','鸞鳥'],ink:['帝江','開明']};
 const STG=['幼獸','成獸','神獸'],HONOR=['神','聖','天','靈'];
 const RAR=[{n:'N',w:60,c:'#8a93a8'},{n:'R',w:28,c:'#3b8fe8'},{n:'SR',w:10,c:'#a259e6'},{n:'SSR',w:2,c:'#f2a10c'}];
+const CATS=[[8,'人物類（外貌）'],[20,'人物類（神態）'],[32,'人物類（容貌）'],[50,'人物類（動作）'],[67,'人物類（言談）'],[71,'人物類（讚頌）'],[77,'人物類（貶斥）'],[112,'處世為人'],[133,'人品性格'],[146,'感情變化'],[153,'工作態度（好）'],[163,'工作態度（差）']];
+// 成語卡：來自《成語自習表》（163 個，「一目十行」重複只收一次）；解釋取自萌典（moedict.tw），a＝《成語反義詞》表內的反義詞，v＝萌典所用的另一寫法或參考詞條
 const CARDS=[
- ['一心一意','心思專一，不分心',0],['三心兩意','猶豫不決，不專心',0],['七上八下','心情緊張不安',0],['半途而廢','做事中途放棄',0],['九牛一毛','極多之中的極少部分',0],['守株待兔','死守經驗，不懂變通',0],['對牛彈琴','對不懂的人講道理',0],['井底之蛙','見識狹窄的人',0],['亡羊補牢','出錯後及時補救',0],['畫蛇添足','多此一舉，反而壞事',0],['狐假虎威','倚仗別人的勢力欺壓人',0],['拔苗助長','急於求成，反而壞事',0],['掩耳盜鈴','自己欺騙自己',0],['自相矛盾','言行前後互相抵觸',0],['杯弓蛇影','疑神疑鬼，自己嚇自己',0],['一石二鳥','一個行動得到兩種好處',0],
- ['塞翁失馬','壞事也可能變成好事',1],['胸有成竹','做事前已有完整計劃',1],['磨杵成針','有恆心就能成功',1],['聞雞起舞','及時奮發，刻苦自勵',1],['鑿壁偷光','家貧仍努力讀書',1],['囊螢映雪','在艱苦環境中刻苦讀書',1],['臥薪嘗膽','刻苦自勵，發奮圖強',1],['破釜沉舟','下定決心，不留退路',1],['紙上談兵','空談理論，不切實際',1],['四面楚歌','四面受敵，孤立無援',1],
- ['一鳴驚人','平時不出眾，一做就有驚人成績',2],['鵬程萬里','前途遠大',2],['青出於藍','學生勝過老師',2],['學富五車','學問淵博',2],['百發百中','每次都命中目標',2],['精衛填海','意志堅定，不畏艱難',2],
- ['畫龍點睛','在關鍵處加一筆，使內容更生動',3],['愚公移山','堅持不懈，終能成功',3],['鯉躍龍門','努力後得到飛躍的成就',3],['大器晚成','能成大事的人往往較晚成功',3]
-].map((c,i)=>({id:'k'+pad(i),t:c[0],m:c[1],r:c[2]}));
+[1, "虎背熊腰", "背寬厚如虎，腰粗壯似熊。形容人的體型魁偉。", ""],
+[2, "大腹便便", "形容肚子很大的樣子。", "骨瘦如柴"],
+[3, "骨瘦嶙峋", "形容人身體枯瘦、骨骼突出可見。", "", "「瘦骨嶙峋」"],
+[4, "儀態萬千", "態度容貌皆美極。", ""],
+[5, "亭亭玉立", "形容人的身材修長，體態秀美。今多用指女子。", ""],
+[6, "嬌小玲瓏", "小巧、靈活而可愛的樣子。", ""],
+[7, "婀娜多姿", "形容儀態柔美，風姿綽約。", ""],
+[8, "弱不禁風", "虛弱得無法承受風吹，形容身體極為虛弱。", ""],
+[9, "不亢不卑", "不自尊自大，也不低聲下氣，以諂媚於人。比喻對人的態度恰合身分。", ""],
+[10, "無精打采", "沒精神，提不起勁的樣子。", ""],
+[11, "天真爛漫", "性情率真，毫不假飾。", ""],
+[12, "氣宇軒昂", "形容人的神采洋溢，氣度不凡。", ""],
+[13, "沉默寡言", "性情沉靜，很少說話。", ""],
+[14, "容光煥發", "臉上呈現閃耀的光彩。形容人精神飽滿，生氣蓬勃。", "蓬頭垢面"],
+[15, "臉紅耳赤", "臉和耳朵都紅了。形容情緒高亢或極害羞的樣子。", ""],
+[16, "神采飛揚", "活力充沛，神色自得的樣子。", "垂頭喪氣"],
+[17, "溫文爾雅", "形容人文質彬彬，態度溫和典雅。", ""],
+[18, "裝腔作勢", "故意裝出某種腔調或姿勢。", ""],
+[19, "意氣風發", "形容精神振奮，志氣昂揚的樣子。", ""],
+[20, "嬉皮笑臉", "形容嬉笑不嚴肅的輕浮樣子。", ""],
+[21, "櫻桃小嘴", "形容人的嘴脣小巧而紅潤，如同櫻桃一般。多用於女子。", "", "「櫻桃小口」"],
+[22, "一表人才", "形容人相貌俊秀，儀態翩翩。", ""],
+[23, "眉清目秀", "形容面貌清明俊秀，長相美麗。", ""],
+[24, "其貌不揚", "形容人體貌不出眾、不好看。", ""],
+[25, "面目可憎", "容貌令人覺得討厭。", ""],
+[26, "國色天香", "指容貌美麗的女子。", ""],
+[27, "沉魚落雁", "形容女子的容貌美麗。", ""],
+[28, "花容月貌", "形容女子容貌美好。", ""],
+[29, "不修邊幅", "不修整布帛邊緣，任使雜亂不齊。用以形容不講究衣飾儀容或不拘形式小節。", ""],
+[30, "蓬頭垢面", "形容人頭髮散亂、面容骯髒、不修邊幅的樣子。", "容光煥發"],
+[31, "雍容華貴", "溫和大方，端莊華麗。", ""],
+[32, "英俊瀟洒", "容貌俊秀有精神，神態灑脫不拘束。", "", "「英俊」「瀟灑」"],
+[33, "充耳不聞", "塞住耳朵，裝著沒聽見。形容故意不理會或不願聽取別人的意見。", ""],
+[34, "一目十行", "比喻閱讀迅速。", ""],
+[35, "道聽途說", "指沒有經過證實、缺乏根據的話。", "", "「道聽塗說」"],
+[36, "震耳欲聾", "形容聲音很大，幾乎要將耳朵震聾。", ""],
+[37, "歷歷在目", "清清楚楚的呈現在眼前。", ""],
+[38, "目光炯炯", "形容目光明亮而有精神。", "", "「炯炯有神」"],
+[39, "左顧右盼", "東張西望，心中不安的樣子。", "目不轉睛"],
+[40, "明察秋毫", "目光敏銳，觀察入微，可看見秋天鳥獸新長的毫毛。比喻能洞察一切，看出極細微的地方。", ""],
+[41, "刮目相看", "用新的眼光來看待。", ""],
+[42, "虎視眈眈", "如老虎般貪狠的注視。比喻心懷不軌，伺機掠奪。", ""],
+[43, "面面相覷", "互相對視而不知所措。形容驚懼或詫異的樣子。", ""],
+[44, "七手八腳", "形容人多動作紛亂沒條理。", ""],
+[45, "乾淨利落", "形容做事簡捷明快，處理完善。", "", "「乾淨俐落」"],
+[46, "爭先恐後", "競相搶先而不肯落後。", ""],
+[47, "昂首闊步", "抬頭挺胸，大步向前。形容精神飽滿，勇往直前。", ""],
+[48, "健步如飛", "形容人步行的速度像飛行一般快速。", ""],
+[49, "狼吞虎嚥", "形容吃東西又急又猛，大口吞食的樣子。", ""],
+[50, "翻箱倒櫃", "形容到處尋找。", ""],
+[51, "義正詞嚴", "義理正當，措詞嚴厲。", ""],
+[52, "心直口快", "個性直爽，說話不隱諱。", ""],
+[53, "一針見血", "比喻議論透澈而中肯。", ""],
+[54, "口若懸河", "言語滔滔不絕，如瀑布流瀉不止。形容能言善辯。", ""],
+[55, "唇槍舌劍", "脣如槍，舌如劍。比喻辯論激烈，言辭犀利。", "", "「脣槍舌劍」"],
+[56, "張口結舌", "形容恐懼慌張，或理屈說不出話的樣子。", ""],
+[57, "高談闊論", "暢快而無拘束的談論。", ""],
+[58, "滔滔不絕", "形容說話連續而不間斷。", "守口如瓶"],
+[59, "閃爍其辭", "說話吞吐遮掩，不直截了當說出實情。", "", "「閃爍其詞」"],
+[60, "語無倫次", "說話顛三倒四，毫無條理。", ""],
+[61, "人言可畏", "社會輿論力量很大，令人敬畏。今多指流言蜚語令人生畏。", ""],
+[62, "異口同聲", "大家都說同樣的話。形容眾口一辭、意見相同。", "眾說紛紜"],
+[63, "言不由衷", "言詞與心意相違背。", ""],
+[64, "竊竊私語", "私下密語。", ""],
+[65, "甜言蜜語", "甜美動聽的言語。", ""],
+[66, "天花亂墜", "形容說話言詞巧妙，有聲有色，非常動聽。", ""],
+[67, "危言聳聽", "故意說些誇大、嚇人的話，使聽的人驚駭。", ""],
+[68, "大器晚成", "指一個人的成就較晚。", ""],
+[69, "不同凡響", "較一般事物特出、不平凡。", ""],
+[70, "出類拔萃", "形容才能特出，超越眾人。", ""],
+[71, "流芳百世", "芳名永遠流傳於後世。", ""],
+[72, "一丘之貉", "同一山丘上的貉。比喻彼此同樣低劣，並無差異。", ""],
+[73, "老奸巨滑", "深歷世情而極奸詐狡猾的人。", "", "「老奸巨猾」"],
+[74, "同流合污", "指跟壞人一起做壞事。", "", "「同流合汙」"],
+[75, "衣冠禽獸", "空有外表而行同禽獸。比喻品德敗壞的人。", ""],
+[76, "卑鄙無恥", "形容人品格極差無比。", ""],
+[77, "金玉其外", "外表像金玉般華美，內裡卻盡是破棉絮。形容外表美好而內質破敗。", "", "「金玉其外，敗絮其中」"],
+[78, "平易近人", "態度和藹親切，容易接近。", ""],
+[79, "志同道合", "彼此的志趣和理想一致。", "話不投機、蛇鼠一窩"],
+[80, "投桃報李", "比喻彼此間的贈答。", ""],
+[81, "和顏悅色", "和藹喜悅的臉色。", "猙眉怒目"],
+[82, "苦口婆心", "以懇切真摯的態度，竭力勸告他人。", "口蜜腹劍、佛口蛇心"],
+[83, "雪中送炭", "比喻在人艱困危急之時，給予適時的援助。", "錦上添花"],
+[84, "義不容辭", "道義上不容許推卻。", ""],
+[85, "見義勇為", "遇到合乎正義的事，就應該奮勇的去做。", "袖手旁觀"],
+[86, "忠心耿耿", "形容極為忠誠。", ""],
+[87, "樂善好施", "指樂於行善，喜好施捨、濟助他人。", ""],
+[88, "捨己為人", "為他人而犧牲自己。", ""],
+[89, "慷慨解囊", "指毫不吝嗇的給別人經濟援助。", ""],
+[90, "光明磊落", "形容心地坦蕩清白無私。", "機關算盡、偷偷摸摸"],
+[91, "問心無愧", "憑著良心自我反省，無絲毫慚愧不安。", "於心有愧"],
+[92, "胸無城府", "比喻為人坦率正直，沒有心機。", ""],
+[93, "一諾千金", "形容承諾信用高，一旦許諾別人，必定做到。", ""],
+[94, "守口如瓶", "嘴像瓶口一樣封得嚴緊。比喻嚴守祕密。", "滔滔不絕、口沒遮攔"],
+[95, "麻木不仁", "比喻對事物漠不關心或反應遲鈍。", ""],
+[96, "心狠手辣", "心腸狠毒，手段殘忍。", ""],
+[97, "如狼似虎", "比喻威武勇猛。", ""],
+[98, "八面玲瓏", "形容人處世圓滑，面面俱到。", ""],
+[99, "口是心非", "嘴上說的和心裡想的不一致。", ""],
+[100, "陽奉陰違", "表面上裝著遵守奉行，實際上卻違反不照辦。", "雷厲風行"],
+[101, "出爾反爾", "指人的言行前後反覆，自相矛盾。", ""],
+[102, "背信棄義", "不守信用、背棄道義。", ""],
+[103, "一毛不拔", "譏諷人極端吝嗇、自私。", "揮金如土"],
+[104, "自私自利", "只圖自己的私利，而不顧及一切。", ""],
+[105, "無事生非", "原本無事，而有意造成事端。", "息事寧人"],
+[106, "挑撥離間", "搬弄是非，分化彼此感情，使人互相猜忌。", ""],
+[107, "為非作歹", "做壞事。", ""],
+[108, "阿諛奉承", "曲意奉承，討好他人。", ""],
+[109, "卑躬屈膝", "低身下跪去奉承別人。形容對人諂媚阿諛。", ""],
+[110, "趨炎附勢", "比喻依附權勢。", ""],
+[111, "爾虞我詐", "彼此互相詐騙。形容人際間的鉤心鬥角。", "推心置腹"],
+[112, "居心叵測", "心存險詐，難以預測。", ""],
+[114, "胸有成竹", "畫竹之前，心中早已有了竹子的完整形象。比喻處事有定見。", ""],
+[115, "深謀遠慮", "計畫周密而思慮深遠。", ""],
+[116, "奮不顧身", "勇往直前，不顧生死。", ""],
+[117, "赴湯蹈火", "比喻奮不顧身，不避艱險。", "貪生怕死"],
+[118, "智勇雙全", "智慧與勇氣兩者兼備。", ""],
+[119, "不屈不撓", "不因為受阻礙而屈服。", "臨陣退縮"],
+[120, "忍辱負重", "忍受屈辱怨謗而承擔重任。", ""],
+[121, "鞠躬盡瘁", "指不辭辛勞，盡力於國事。", ""],
+[122, "三思而行", "比喻謹慎行事。", ""],
+[123, "從善如流", "比喻樂於接受善意的勸導。", "惟我獨尊"],
+[124, "心悅誠服", "指誠心誠意的服從。", ""],
+[125, "負荊請罪", "指向對方承認錯誤，請求責罰和原諒。", ""],
+[126, "彬彬有禮", "形容人的禮貌恰到好處，不至於矯情多禮，也不至於粗魯無禮。", "粗鄙無禮"],
+[127, "不拘小節", "不被生活上的細節所拘束。", ""],
+[128, "不自量力", "過於高估自己，不知衡量自己的能力。", ""],
+[129, "心高氣傲", "因自視過高而盛氣凌人。", ""],
+[130, "自吹自擂", "比喻自我宣傳、吹噓。", ""],
+[131, "驕橫跋扈", "傲慢蠻橫，態度無禮，舉動粗暴強橫。", "", "「驕橫」「跋扈」"],
+[132, "鋒芒畢露", "銳氣和才華全都顯露出來。比喻人好表現自己，不夠沉穩。", ""],
+[133, "無理取鬧", "比喻不合情理的吵鬧或故意的搗亂。", ""],
+[134, "七竅生煙", "眼耳鼻口都冒出火來。形容十分憤怒。", ""],
+[135, "老羞成怒", "羞愧到了極限而轉變成惱怒。", ""],
+[136, "憤憤不平", "因非常不滿而憤怒。", ""],
+[137, "手舞足蹈", "手、腳舞動跳躍。形容非常高興喜悅。", ""],
+[138, "欣喜若狂", "形容快樂、高興到了極點。", ""],
+[139, "喜上眉梢", "喜悅之情流露於眉宇之間。", ""],
+[140, "熱淚盈眶", "形容心情激動得眼眶充滿了淚水。", ""],
+[141, "依依不捨", "非常留戀，捨不得分離。", ""],
+[142, "朝思暮想", "白天晚上都在想念。形容思念極深。", ""],
+[143, "追悔莫及", "事後懊悔，已來不及了。表示事情無法挽回。", "", "「後悔莫及」"],
+[144, "力不從心", "心裡想做某事，力量卻無法達到。", ""],
+[145, "窮途末路", "形容走投無路，處於十分窮困的境況。", ""],
+[146, "一言難盡", "事情非常複雜，無法在倉卒間用簡單的話把它說得清楚。", ""],
+[147, "日以繼夜", "形容日夜不停。", ""],
+[148, "盡力而為", "指用盡所有的力量去做。", ""],
+[149, "刻苦耐勞", "工作勤奮，經受得住繁重的勞累。", ""],
+[150, "廢寢忘餐", "因專心於某事，以致於忘了飲食，也不睡覺。形容專心努力工作或學習。", ""],
+[151, "實事求是", "做事切實，力求真確。", ""],
+[152, "臥薪嘗膽", "比喻刻苦自勵。", ""],
+[153, "鍥而不捨", "比喻堅持到底，奮勉不懈。", ""],
+[154, "一意孤行", "指某人不接受勸告，固執己見，獨斷獨行。", ""],
+[155, "不務正業", "不做正經事，不從事正當的工作。", ""],
+[156, "好逸惡勞", "貪圖安逸，憎惡勞動。", ""],
+[157, "自作聰明", "自以為聰明而率然逞能。", ""],
+[158, "急功近利", "指急於求得成效，貪求眼前利益。", ""],
+[159, "萎靡不振", "形容頹喪消沉，沒有精神。", ""],
+[160, "濫竽充數", "比喻沒有真才實學的人，混在行家中充數；或比喻以不好的東西充場面；有時也用於自謙之辭。", ""],
+[161, "不擇手段", "為了達到目的，什麼惡劣方法都會採用。", ""],
+[162, "本末倒置", "事物的主次顛倒。比喻不知事情的輕重緩急。", ""],
+[163, "知難而退", "指行事遇到困難退縮不前或應伺機退卻。", ""]
+].map(([n,t,m,a,v])=>({id:'c'+String(n).padStart(3,'0'),n,t,m,a,v,r:n<=67?0:n<=112?1:n<=146?2:3,cat:CATS.find(c=>n<=c[0])[1]}));
 const CM=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const ncards=s=>Object.keys(s.cards||{}).filter(k=>CM[k]).length;
 const ACC=[['bow','蝴蝶結',0],['hat','草帽',0],['glass','圓眼鏡',0],['scarf','紅圍巾',0],['scholar','書生帽',1],['wreath','花環',1],['lantern','燈籠',1],['brush','大毛筆',2],['halo','祥雲光環',2],['crown','昆侖金冠',3]].map(a=>({id:a[0],n:a[1],r:a[2]}));
 const AM=Object.fromEntries(ACC.map(a=>[a.id,a]));
 const TITLES=[[1,'山海學徒'],[3,'尋獸童子'],[6,'御獸行者'],[10,'山海遊俠'],[15,'山海宗師']];
@@ -228,7 +391,7 @@ const BADGES=[
  {n:'發言達人',d:'舉手答問 40 次',f:s=>cnt(s,'舉手')>=40},
  {n:'默書之星',d:'默書 90 分以上 3 次',f:s=>cnt(s,'90')+cnt(s,'滿分')>=3},
  {n:'功課勤快',d:'功課準時交 20 次',f:s=>cnt(s,'功課準時')>=20},
- {n:'收藏家',d:'收集 10 種成語卡',f:s=>Object.keys(s.cards||{}).length>=10},
+ {n:'收藏家',d:'收集 10 種成語卡',f:s=>ncards(s)>=10},
  {n:'傳說之卡',d:'擁有一張 SSR 卡',f:s=>Object.keys(s.cards||{}).some(k=>CM[k]?.r===3)},
  {n:'百分里程',d:'個人經驗達 100',f:s=>(s.exp||0)>=100}
 ];
@@ -416,7 +579,7 @@ function stuHead(s){const L=lvl(s.exp||0),lo=expFor(L),hi=expFor(L+1),g=V.Gm[s.g
  <div style="margin-top:6px">靈果 <span class="gemv"><i class="fr"></i> ${s.gem||0}</span>　<span class="tiny">可抽卡及兌換獎勵</span></div></div></section>`}
 function stuBody(s){const mine=V.evs.filter(e=>e.k==='s'&&e.id===s.id).slice(0,15);
  return `<section class="box" style="margin-top:16px"><h3>徽章</h3><div class="badges">${BADGES.map(b=>`<span class="badge ${b.f(s)?'':'off'}" title="${esc(b.d)}">${esc(b.n)}<span class="tiny">｜${esc(b.d)}</span></span>`).join('')}</div></section>
- <section class="box" style="margin-top:16px"><h3>成語卡冊　<span class="tiny">${Object.keys(s.cards||{}).length} / ${CARDS.length}</span></h3><div class="album">${CARDS.map(c=>cardHTML(c,s.cards?.[c.id]||0)).join('')}</div></section>
+ <section class="box" style="margin-top:16px"><h3>成語卡冊　<span class="tiny">${ncards(s)} / ${CARDS.length}　（按卡看解釋）</span></h3><div class="album">${CARDS.map(c=>cardHTML(c,s.cards?.[c.id]||0)).join('')}</div></section>
  <section class="box" style="margin-top:16px"><h3>最近紀錄</h3>${mine.length?`<ul class="feed">${mine.map(e=>`<li><time>${fmtT(e.t)}</time><span>${evText(e)}</span></li>`).join('')}</ul>`:'<p class="mute">最近沒有紀錄。</p>'}</section>`}
 function meView(){const au=mode==='gas'?stuAuth():null;
  if(au&&au.cid!==cid&&D['classes/'+au.cid]){cid=au.cid;LS.set('zl-cid',cid);V=derive()}
@@ -431,11 +594,15 @@ function meView(){const au=mode==='gas'?stuAuth():null;
  if(!s)return `<h2>我的進度</h2>${login}${pick}<p class="mute">選擇名字後，就能看到自己的經驗、靈果、成語卡冊和徽章。這部裝置會記住你的選擇。</p>`;
  return `<h2>我的進度</h2>${login}${pick}${stuHead(s)}${stuBody(s)}`}
 function cardHTML(c,n,show){const r=RAR[c.r];if(!n&&!show)return `<div class="card no"><span class="rr">${r.n}</span><span class="ch">？？？？</span></div>`;
- return `<div class="card ${r.n}" style="--rc:${r.c}"><span class="rr">${r.n}</span>${n>1?`<span class="cnt">×${n}</span>`:''}<span class="ch">${esc(c.t)}</span><span class="mn">${esc(c.m)}</span></div>`}
+ return `<button type="button" class="card ${r.n}" style="--rc:${r.c}" data-card="${c.id}" aria-label="${esc(c.t)}：看解釋"><span class="rr">${r.n}</span>${n>1?`<span class="cnt">×${n}</span>`:''}<span class="ch">${esc(c.t)}</span><span class="mn">${esc(c.m)}</span></button>`}
+function cardModal(id){const c=CM[id];if(!c)return;const r=RAR[c.r],src=c.v?`萌典${c.v}`:'萌典';
+ openModal(`<div class="cdet" style="--rc:${r.c}"><span class="badge" style="background:${r.c};color:#fff">${r.n}</span> <span class="tiny">${esc(c.cat)}</span><h2 class="cbig">${esc(c.t)}</h2>
+ <h3>解釋</h3><p>${esc(c.m)}</p>${c.a?`<h3>反義詞</h3><p>${esc(c.a)}</p>`:''}
+ <p class="tiny">解釋來源：<a href="https://www.moedict.tw/${encodeURIComponent(c.v?c.v.replace(/^「|」.*$/g,''):c.t)}" target="_blank" rel="noopener">${esc(src)}</a>${c.a?'；反義詞來源：《成語反義詞》表':''}</p></div>`)}
 
 function dexView(){const own={};V.St.forEach(s=>Object.entries(s.cards||{}).forEach(([k,v])=>own[k]=(own[k]||0)+v));
  return `<h2>圖鑑</h2><section class="box"><h3>全班靈獸</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${V.G.filter(g=>g.mon).map(g=>{const gn=gene(g.mon.seed);return `<div><b>${esc(g.name)}</b><div class="chain">${[1,2,3].map(sg=>`<div class="${sg>g.stage?'sil':''}">${monSVG(g.mon.seed,sg)}<div class="tiny">${sg>g.stage?'？？？':esc(gn.names[sg-1])}</div></div>`).join('')}</div></div>`}).join('')||'<p class="mute">還未有靈獸孵化。</p>'}</div></section>
- <section class="box" style="margin-top:16px"><h3>成語卡　<span class="tiny">全班已收集 ${Object.keys(own).length} / ${CARDS.length} 種</span></h3><div class="album">${CARDS.map(c=>cardHTML(c,own[c.id]||0)).join('')}</div></section>`}
+ <section class="box" style="margin-top:16px"><h3>成語卡　<span class="tiny">全班已收集 ${Object.keys(own).filter(k=>CM[k]).length} / ${CARDS.length} 種</span></h3><div class="album">${CARDS.map(c=>cardHTML(c,own[c.id]||0)).join('')}</div></section>`}
 
 function rulesView(){const c=V.c,li=a=>a.map(x=>`<tr><td>${esc(x.n)}</td><td class="c" style="color:var(--ok);font-weight:700">+${x.p}</td></tr>`).join('');
  return `<h2>遊戲規則</h2>
@@ -577,6 +744,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(d.close&&e.target===b)return closeModal();
  if(d.nav){location.hash=d.nav;return}
  if(d.g)return groupModal(d.g);
+ if(d.card)return cardModal(d.card);
  if(d.atab){atab=d.atab;return render()}
  if(d.s){sel.has(d.s)?sel.delete(d.s):sel.add(d.s);b.classList.toggle('on');const n=$('#selN');if(n)n.textContent=sel.size;return}
  if(d.selg){const g=V.Gm[d.selg];const all=g.mem.every(s=>sel.has(s.id));g.mem.forEach(s=>all?sel.delete(s.id):sel.add(s.id));return render()}
@@ -631,7 +799,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(t.id==='clsSel')return switchClass(t.value);
  if(t.id==='meSel'){meSid=t.value;LS.set('zl-me-'+cid,t.value);return render()}
- if(t.id==='drS'){const s=V.Sm[t.value];$('#drInfo').textContent=s?`${s.name} 有 <i class="fr"></i>${s.gem||0} 靈果，已收集 ${Object.keys(s.cards||{}).length} 種卡`:'';return}
+ if(t.id==='drS'){const s=V.Sm[t.value];$('#drInfo').textContent=s?`${s.name} 有 <i class="fr"></i>${s.gem||0} 靈果，已收集 ${ncards(s)} 種卡`:'';return}
  if(d.sf){const path=PT('s',d.sid),s=clone(D[path]);s[d.sf]=t.value.trim().slice(0,20);commit([{path,data:s}]);return}
  if(d.gname){const path=PT('g',d.gname),g=clone(D[path]);g.name=t.value.trim().slice(0,16)||g.name;commit([{path,data:g}])}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(e.key==='Enter'&&e.target.id==='pinIn')document.querySelector('[data-act=unlock],[data-act=login]')?.click()});
