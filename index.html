@@ -161,6 +161,12 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .future{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 .future .box{border-style:dashed}
 @media(max-width:760px){.two{grid-template-columns:1fr}.goal{grid-template-columns:1fr}.feed li time{width:78px}}
+.shop4{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));margin:10px 0}
+.shopi{display:grid;gap:6px;align-content:start;background:var(--soft2);border:2px solid var(--soft);border-radius:12px;padding:12px}
+.shopi b{font:700 20px var(--fh)}.shopi .btn{justify-self:start}
+.req{border:3px dashed var(--gem);border-radius:12px;padding:12px;display:grid;gap:8px;background:light-dark(#fff4ec,#2a1d18)}
+.lookpv{display:flex;align-items:center;justify-content:center;gap:12px;font-size:28px;margin:6px 0}
+.lookpv>div{display:grid;justify-items:center;width:min(150px,36vw)}.lookpv svg{width:100%;height:auto}
 /* ===== 抽蛋儀式（全螢幕，投影用） ===== */
 #cer{position:fixed;inset:0;z-index:70;color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;
  background:radial-gradient(120% 75% at 50% 115%,#ff9d5c 0%,#d2506a 20%,#5a2d82 44%,#1a1f52 68%,#080b22 100%)}
@@ -518,19 +524,21 @@ const lvl=e=>Math.min(60,Math.max(1,Math.floor((1+Math.sqrt(1+Math.max(0,e)))/2)
 const expFor=L=>4*L*(L-1);
 const title=L=>TITLES.filter(t=>L>=t[0]).pop()[1];
 
-function newClass(name){return{name,created:Date.now(),mult:3,evo:[8,16],cost:{card:10,acc:20},daily:10,goal:{n:'全班遊戲課',t:4000},pin:'',
+function newClass(name){return{name,created:Date.now(),mult:3,evo:[8,16],cost:{card:10,acc:20,gname:30,nick:20,look:60},daily:10,goal:{n:'全班遊戲課',t:4000},pin:'',
  cats:{cls:[{n:'帶齊書本',p:1},{n:'全員答過問題',p:2},{n:'沒有行為問題',p:2},{n:'專注投入',p:1},{n:'合作互助',p:1}],
   task:[{n:'完成分組任務',p:3},{n:'任務表現優秀',p:5},{n:'創意加分',p:2}],
   per:[{n:'舉手答問',p:1},{n:'答得精彩',p:2},{n:'功課準時交',p:1},{n:'功課優秀',p:2},{n:'默書合格',p:1},{n:'默書90分以上',p:3},{n:'默書滿分',p:5},{n:'進步獎',p:2}]},
  rewards:[]}}
 
 /* ================= 靈獸生成（原創，以種子決定外形） ================= */
-function gene(seed){const r=rngOf(seed),pick=a=>a[Math.floor(r()*a.length)];
+function gene(seed,look){if(seed&&typeof seed==='object'){look=seed.look;seed=seed.seed}const r=rngOf(seed),pick=a=>a[Math.floor(r()*a.length)];
  const el=r()<.1?pick(['light','ink']):pick(BASIC);const E=EL[el];
  const g={el,col:pick(E.c),body:Math.floor(r()*4),ear:Math.floor(r()*5),eye:Math.floor(r()*3),mouth:Math.floor(r()*3),pat:Math.floor(r()*3),horn:Math.floor(r()*3)};
  const bn=pick(BEAST[el]);
  g.names=['幼'+bn,bn,pick(HONOR)+bn];
  g.base={hp:40+Math.floor(r()*20),atk:8+Math.floor(r()*8),def:8+Math.floor(r()*8)};
+ // 小組用靈果換過形象：覆蓋外觀參數（換了屬性就換成該屬性的山海經名字）
+ if(look&&EL[look.el]){if(look.el!==g.el){const L=BEAST[look.el],b2=L[seed%L.length];g.names=['幼'+b2,b2,g.names[2][0]+b2]}g.el=look.el;g.col=EL[look.el].c[look.col]||EL[look.el].c[0];['body','ear','eye','mouth','pat','horn'].forEach(k=>{if(look[k]!=null)g[k]=look[k]})}
  return g}
 const OL='#2a2433';
 const P=(d,f,x='')=>`<path d="${d}" fill="${f}" stroke="${OL}" stroke-width="2.6" stroke-linejoin="round" ${x}/>`;
@@ -605,8 +613,8 @@ let view='home',atab='p',sel=new Set(),gsel=new Set(),V=null,meSid=null,unlocked
 const KEY='ziling-db-v1';
 const store={write:async()=>{}};
 function applyOps(ops){for(const o of ops){if(o.data==null)delete D[o.path];else D[o.path]=o.data}}
-function commit(ops){applyOps(ops);refresh();pending++;
- queue=queue.then(()=>store.write(ops)).then(()=>{pending--},e=>{pending--;toast('儲存失敗：'+((e&&e.message)||e)+'，請重新整理頁面');});return queue}
+function commit(ops){const sent=ops.map(o=>({...o,base:D[o.path]==null?null:clone(D[o.path])}));applyOps(ops);refresh();pending++;
+ queue=queue.then(()=>store.write(sent)).then(()=>{pending--},e=>{pending--;toast('儲存失敗：'+((e&&e.message)||e)+'，請重新整理頁面');});return queue}
 const cpath=()=>'classes/'+cid;
 const PT=(k,id)=>`${cpath()}/${k==='s'?'students':'groups'}/${id}`;
 function dayOp(evs){const d=today(),path=`${cpath()}/days/${d}`,cur=clone(D[path]||{});cur.d=d;cur.ev=(cur.ev||[]).concat(evs).slice(-400);return{path,data:cur}}
@@ -622,7 +630,7 @@ function derive(){
  const evs=[];days.forEach(d=>(d.ev||[]).forEach(e=>evs.push({...e,d:d.id})));evs.sort((a,b)=>b.t-a.t);
  const classes=Object.keys(D).filter(k=>/^classes\/[^/]+$/.test(k)).map(k=>({id:k.slice(8),...D[k]})).sort((a,b)=>(a.created||0)-(b.created||0));
  return{c,G,St,Gm,Sm,evs,classes}}
-const monName=g=>g.mon?(g.mon.nick||gene(g.mon.seed).names[g.stage-1]):'未孵化';
+const monName=g=>g.mon?(g.mon.nick||gene(g.mon).names[g.stage-1]):'未孵化';
 const mood=g=>{if(!g.lastAct)return['剛剛來到班上','fresh'];const d=(Date.now()-g.lastAct)/864e5;return d<3?['活力滿滿！','ok']:d<7?['肚子有點餓了…','hungry']:['睡著了，快來加分叫醒牠','zz']};
 
 /* ================= 介面 ================= */
@@ -647,8 +655,8 @@ function render(){V=derive();
 function emptyView(){const w=canAward();
  return `<div class="empty box"><div class="row" style="justify-content:center">${eggSVG(11)}${eggSVG(29)}${eggSVG(47)}</div><h2>還沒有班別</h2><p class="mute">${w?'先建立一個班，加入學生和小組，再讓每組抽一隻靈獸蛋。也可以先載入示範班看看效果（全部是範例資料，之後可刪除）。':'老師還未建立班別，請稍後再來。'}</p>${w?`<div class="row" style="justify-content:center"><button class="btn pri" data-act="mk-class">建立新班</button><button class="btn" data-act="mk-demo">載入示範班</button></div>`:''}</div>`}
 
-function groupCard(g){const E=g.mon?EL[gene(g.mon.seed).el]:null,[mt,mk]=mood(g);const L=g.L,lo=expFor(L),hi=expFor(L+1),pct=Math.round((g.total-lo)/(hi-lo)*100);
- return `<button class="gc" data-g="${esc(g.id)}"><div class="field" style="--el:${E?E.bg:'var(--soft)'}"><span class="ld">${esc(g.name)}</span>${g.mon?monSVG(g.mon.seed,g.stage,{sleepy:mk==='zz',wear:g.wear}):eggSVG(g.id.length*7+3)}</div>
+function groupCard(g){const E=g.mon?EL[gene(g.mon).el]:null,[mt,mk]=mood(g);const L=g.L,lo=expFor(L),hi=expFor(L+1),pct=Math.round((g.total-lo)/(hi-lo)*100);
+ return `<button class="gc" data-g="${esc(g.id)}"><div class="field" style="--el:${E?E.bg:'var(--soft)'}"><span class="ld">${esc(g.name)}</span>${g.mon?monSVG(g.mon,g.stage,{sleepy:mk==='zz',wear:g.wear}):eggSVG(g.id.length*7+3)}</div>
  <div class="info"><div class="row"><span class="nm">${esc(monName(g))}</span><span class="sp num">Lv${L}</span></div>
  <div class="row tiny">${E?`<span class="tag" style="--t:${E.t}">${E.zh}</span>`:''}<span>${STG[g.stage-1]}</span><span>· ${g.mem.length} 人</span><span class="sp gemv"><i class="fr"></i> ${g.gem||0}</span></div>
  <div class="bar" title="經驗"><i style="width:${pct}%"></i></div><div class="tiny">EXP ${g.total} · 下一級 ${hi}</div><div class="mood">${esc(mt)}</div></div></button>`}
@@ -658,7 +666,8 @@ function evText(e){const who=e.k==='s'?(V.Sm[e.id]?.name||'（已刪除）'):(V.
  if(e.ty==='card'){const c=CM[e.x];return `<b>${esc(who)}</b> 抽到【${esc(c?.t)}】${RAR[c?.r||0].n}`}
  if(e.ty==='acc')return `<b>${esc(who)}</b> 扭到配飾「${esc(AM[e.a]?.n)}」`;
  if(e.ty==='redeem')return `<b>${esc(who)}</b> ${esc(e.n)}（<span class="gemv">−${-e.m}</span> 靈果）`;
- if(e.ty==='hatch')return `<b>${esc(who)}</b> 孵出了靈獸！`;return esc(e.n)}
+ if(e.ty==='hatch')return `<b>${esc(who)}</b> 孵出了靈獸！`;
+ if(e.ty==='shop')return `<b>${esc(who)}</b> ${esc(e.n)}（<span class="gemv">−${-e.m}</span> 小組靈果）`;return esc(e.n)}
 
 function homeView(){const c=V.c,tot=V.St.reduce((a,s)=>a+(s.exp||0),0)+V.G.reduce((a,g)=>a+(g.exp||0),0),gp=Math.min(100,Math.round(tot/(c.goal?.t||1)*100));
  const wk=Date.now()-7*864e5,ws={};V.evs.forEach(e=>{if(e.t>wk&&e.k==='s'&&e.ty==='award')ws[e.id]=(ws[e.id]||0)+e.p});
@@ -669,14 +678,14 @@ function homeView(){const c=V.c,tot=V.St.reduce((a,s)=>a+(s.exp||0),0)+V.G.reduc
  <div class="two"><section class="box"><h3>最新動態</h3>${V.evs.length?`<ul class="feed">${V.evs.slice(0,12).map(e=>`<li><time>${fmtT(e.t)}</time><span>${evText(e)}</span></li>`).join('')}</ul>`:'<p class="mute">今天還沒有加分紀錄。</p>'}</section>
  <section class="box"><h3>本週努力之星</h3><p class="tiny">過去 7 天個人加分最多的同學</p><div class="stars">${top.length?top.map(([id,p],i)=>`<div class="star"><span class="medal">${i+1}</span><b>${esc(V.Sm[id]?.name||'')}</b><span class="sp" style="color:var(--ok);font-weight:700">+${p}</span></div>`).join(''):'<p class="mute">這週還沒有紀錄。</p>'}</div></section></div>`}
 
-function groupModal(id){const g=V.Gm[id];if(!g)return;const gn=g.mon?gene(g.mon.seed):null,E=gn?EL[gn.el]:null,[mt,mk]=mood(g),evo=V.c.evo;
+function groupModal(id){const g=V.Gm[id];if(!g)return;const gn=g.mon?gene(g.mon):null,E=gn?EL[gn.el]:null,[mt,mk]=mood(g),evo=V.c.evo;
  const st=gn?Object.fromEntries(Object.entries(gn.base).map(([k,v])=>[k,Math.round(v*(1+g.L*.08))])):null;
  const owned=Object.entries(g.acc||{}).filter(([,n])=>n>0);
  openModal(`<h2>${esc(g.name)}・${esc(monName(g))}</h2>
- ${g.mon?`<div class="big pop">${monSVG(g.mon.seed,g.stage,{sleepy:mk==='zz',wear:g.wear})}</div>`:`<div class="big">${eggSVG(5)}</div><p class="mute" style="text-align:center">這組的蛋還未孵化，請老師在「後台 → 精靈」讓小組抽蛋。</p>`}
+ ${g.mon?`<div class="big pop">${monSVG(g.mon,g.stage,{sleepy:mk==='zz',wear:g.wear})}</div>`:`<div class="big">${eggSVG(5)}</div><p class="mute" style="text-align:center">這組的蛋還未孵化，請老師在「後台 → 精靈」讓小組抽蛋。</p>`}
  ${g.mon?`<p style="text-align:center"><span class="tag" style="--t:${E.t}">${E.zh}屬性</span>　<span class="num">Lv${g.L}</span>　${esc(mt)}</p>
  <div class="kv"><div>總經驗<b>${g.total}</b><span class="tiny">小組分 ${g.exp||0} + 組員貢獻 ${g.contrib}</span></div><div>小組靈果<b class="gemv"><i class="fr"></i> ${g.gem||0}</b></div><div>對戰能力<b>${st.hp}/${st.atk}/${st.def}</b><span class="tiny">體力／攻擊／防禦（對戰模式預留）</span></div><div>相剋<b>${E.zh}剋${EL[BEATS[gn.el]].zh}</b></div></div>
- <h3 style="margin-top:16px">進化路線</h3><div class="chain">${[1,2,3].map(sg=>`<div class="${sg>g.stage?'sil':''}">${monSVG(g.mon.seed,sg)}<div class="tiny">${sg>g.stage?'？？？':esc(gn.names[sg-1])}<br>${sg===1?'孵化':'Lv'+evo[sg-2]}</div></div>`).join('')}</div>
+ <h3 style="margin-top:16px">進化路線</h3><div class="chain">${[1,2,3].map(sg=>`<div class="${sg>g.stage?'sil':''}">${monSVG(g.mon,sg)}<div class="tiny">${sg>g.stage?'？？？':esc(gn.names[sg-1])}<br>${sg===1?'孵化':'Lv'+evo[sg-2]}</div></div>`).join('')}</div>
  <h3 style="margin-top:12px">配飾</h3>${owned.length?`<div class="chips">${owned.map(([a])=>`<button class="chip ${g.wear===a?'on':''}" ${canAward()&&adminOpen()?`data-wear="${a}" data-gid="${esc(id)}"`:'disabled'}>${esc(AM[a]?.n)}</button>`).join('')}${g.wear&&canAward()&&adminOpen()?`<button class="chip" data-wear="" data-gid="${esc(id)}">脫下</button>`:''}</div>`:'<p class="tiny">還未有配飾。用小組靈果到「配飾扭蛋」扭一個吧。</p>'}`:''}
  <h3 style="margin-top:12px">組員</h3><div class="chips">${g.mem.map(s=>`<span class="chip">${esc(s.no)} ${esc(s.name)}<small>Lv${lvl(s.exp||0)}</small></span>`).join('')||'<span class="tiny">未有組員</span>'}</div>`)}
 
@@ -685,7 +694,7 @@ function studentOptions(selId){return V.G.map(g=>`<optgroup label="${esc(g.name)
 function stuAuth(){try{return JSON.parse(LS.get('zl-stu')||'null')}catch(e){return null}}
 function stuHead(s){const L=lvl(s.exp||0),lo=expFor(L),hi=expFor(L+1),g=V.Gm[s.gid];
  return `<section class="box" style="display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr);gap:16px;align-items:center">
- <div>${g?.mon?monSVG(g.mon.seed,g.stage,{wear:g.wear}):eggSVG(9)}</div>
+ <div>${g?.mon?monSVG(g.mon,g.stage,{wear:g.wear}):eggSVG(9)}</div>
  <div><div class="tiny">山海名帖 No.${esc(s.no)}</div><h2 style="margin:2px 0">${esc(s.name)}</h2><div class="row"><span class="num">Lv${L}</span><span>${title(L)}</span><span class="tiny">· ${esc(g?.name||'未分組')}${g?.mon?'的'+esc(monName(g)):''}</span></div>
  <div class="bar" style="margin:8px 0 4px"><i style="width:${Math.round(((s.exp||0)-lo)/(hi-lo)*100)}%"></i></div><div class="tiny">經驗 ${s.exp||0}（永久累積）· 下一級 ${hi}</div>
  <div style="margin-top:6px">靈果 <span class="gemv"><i class="fr"></i> ${s.gem||0}</span>　<span class="tiny">可抽卡及兌換獎勵</span></div></div></section>`}
@@ -698,7 +707,7 @@ function meView(){const au=mode==='gas'?stuAuth():null;
  const me=au&&V.Sm[au.sid];
  if(me){const c=V.c,used=me.dd?.d===today()?me.dd.n:0,lim=c.daily??10,left=Math.max(0,lim-used),cost=c.cost.card;
   return `<div class="row" style="margin-bottom:12px"><h2 style="margin:0">我的進度</h2><button class="btn sm sp" data-act="stu-logout">登出</button></div>${stuHead(me)}
-  <section class="box" style="margin-top:16px"><h3>抽成語卡</h3><div class="row"><button class="btn gem" data-act="sdraw1" ${me.gem>=cost&&left>=1?'':'disabled'}>抽一次 <i class="fr"></i>${cost}</button><button class="btn gem" data-act="sdraw10" ${me.gem>=cost*9&&left>=10?'':'disabled'}>十連抽 <i class="fr"></i>${cost*9}</button><span class="tiny">今天還可以抽 ${left} 張（每日上限 ${lim} 張）</span></div>${me.gem<cost?`<p class="tiny">靈果不夠了，上課多舉手、交齊功課就能賺到靈果。</p>`:''}</section>${stuBody(me)}`}
+  <section class="box" style="margin-top:16px"><h3>抽成語卡</h3><div class="row"><button class="btn gem" data-act="sdraw1" ${me.gem>=cost&&left>=1?'':'disabled'}>抽一次 <i class="fr"></i>${cost}</button><button class="btn gem" data-act="sdraw10" ${me.gem>=cost*9&&left>=10?'':'disabled'}>十連抽 <i class="fr"></i>${cost*9}</button><span class="tiny">今天還可以抽 ${left} 張（每日上限 ${lim} 張）</span></div>${me.gem<cost?`<p class="tiny">靈果不夠了，上課多舉手、交齊功課就能賺到靈果。</p>`:''}</section>${shopHTML(me)}${stuBody(me)}`}
  if(!V.St.length)return `<div class="box empty"><p>這班還未有學生名單。</p></div>`;
  const login=mode==='gas'?`<section class="box" style="margin-bottom:16px"><h3>學生登入</h3><p class="tiny">輸入老師給你的 6 位抽卡碼，就可以用自己的靈果抽成語卡。</p><div class="row"><input id="stuCode" autocomplete="off" maxlength="6" style="text-transform:uppercase;font-family:var(--fn);letter-spacing:.2em;width:170px" aria-label="抽卡碼"><button class="btn pri" data-act="stu-login">登入</button></div></section>`:'';
  const k='zl-me-'+cid;if(!meSid||!V.Sm[meSid])meSid=LS.get(k);const s=V.Sm[meSid];
@@ -713,7 +722,7 @@ function cardModal(id){const c=CM[id];if(!c)return;const r=RAR[c.r],src=c.v?`萌
  <p class="tiny">解釋來源：<a href="https://www.moedict.tw/${encodeURIComponent(c.v?c.v.replace(/^「|」.*$/g,''):c.t)}" target="_blank" rel="noopener">${esc(src)}</a>${c.a?'；反義詞來源：《成語反義詞》表':''}</p></div>`)}
 
 function dexView(){const own={};V.St.forEach(s=>Object.entries(s.cards||{}).forEach(([k,v])=>own[k]=(own[k]||0)+v));
- return `<h2>圖鑑</h2><section class="box"><h3>全班靈獸</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${V.G.filter(g=>g.mon).map(g=>{const gn=gene(g.mon.seed);return `<div><b>${esc(g.name)}</b><div class="chain">${[1,2,3].map(sg=>`<div class="${sg>g.stage?'sil':''}">${monSVG(g.mon.seed,sg)}<div class="tiny">${sg>g.stage?'？？？':esc(gn.names[sg-1])}</div></div>`).join('')}</div></div>`}).join('')||'<p class="mute">還未有靈獸孵化。</p>'}</div></section>
+ return `<h2>圖鑑</h2><section class="box"><h3>全班靈獸</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))">${V.G.filter(g=>g.mon).map(g=>{const gn=gene(g.mon);return `<div><b>${esc(g.name)}</b><div class="chain">${[1,2,3].map(sg=>`<div class="${sg>g.stage?'sil':''}">${monSVG(g.mon,sg)}<div class="tiny">${sg>g.stage?'？？？':esc(gn.names[sg-1])}</div></div>`).join('')}</div></div>`}).join('')||'<p class="mute">還未有靈獸孵化。</p>'}</div></section>
  <section class="box" style="margin-top:16px"><h3>成語卡　<span class="tiny">全班已收集 ${Object.keys(own).filter(k=>CM[k]).length} / ${CARDS.length} 種</span></h3><div class="album">${CARDS.map(c=>cardHTML(c,own[c.id]||0)).join('')}</div></section>`}
 
 function rulesView(){const c=V.c,li=a=>a.map(x=>`<tr><td>${esc(x.n)}</td><td class="c" style="color:var(--ok);font-weight:700">+${x.p}</td></tr>`).join('');
@@ -723,7 +732,7 @@ function rulesView(){const c=V.c,li=a=>a.map(x=>`<tr><td>${esc(x.n)}</td><td cla
  <p>靈獸在 Lv${c.evo[0]} 進化成「成獸」，Lv${c.evo[1]} 進化成「神獸」。超過 3 天沒有加分，靈獸會肚餓；超過 7 天會睡著，但永遠不會消失，加分就能叫醒牠。</p></section>
  <div class="two"><section class="box"><h3>小組：課堂表現</h3><table>${li(c.cats.cls)}</table><h3 style="margin-top:12px">小組：分組任務</h3><table>${li(c.cats.task)}</table></section>
  <section class="box"><h3>個人加分</h3><table>${li(c.cats.per)}</table></section></div>
- <div class="two"><section class="box"><h3>抽卡</h3><p>成語卡：每抽 ${c.cost.card} 靈果，十連抽 ${c.cost.card*9} 靈果。抽到重複的卡會退回 2 靈果。<br>小組配飾扭蛋：每次 ${c.cost.acc} 小組靈果。</p>
+ <div class="two"><section class="box"><h3>抽卡</h3><p>成語卡：每抽 ${c.cost.card} 靈果，十連抽 ${c.cost.card*9} 靈果。抽到重複的卡會退回 2 靈果。<br>小組配飾扭蛋：每次 ${c.cost.acc} 小組靈果。</p><h3 style="margin-top:12px">小組商店</h3><p>學生用抽卡碼登入「我的進度」，可以提出用<b>小組靈果</b>兌換：配飾扭蛋（${c.cost.acc}）、換精靈形象（${costOf('look')}）、改組名（${costOf('gname')}）、改靈獸暱稱（${costOf('nick')}）。同組過半數組員按「同意」才會兌換；改組名和暱稱還要老師批准。個人靈果不能用來買小組物品。孵化時改暱稱免費。</p>
  <table>${RAR.map(r=>`<tr><td><b style="color:${r.c}">${r.n}</b></td><td>${r.w}%</td></tr>`).join('')}</table><p class="tiny">保底：連續 9 次沒有 SR 或以上，第 10 次必定是 SR 或 SSR。抽卡只換收藏和配飾，不會影響分數。</p></section>
  <section class="box"><h3>獎勵兌換</h3><p>靈果可以向老師兌換獎勵，獎勵和所需靈果由老師決定。</p></section></div>
  <section style="margin-top:16px"><h3>即將推出</h3><div class="future">${FUTURE.map(f=>`<div class="box"><b>${esc(f.n)}</b><p class="tiny" style="margin:4px 0 0">${esc(f.d)}</p></div>`).join('')}</div></section>`}
@@ -764,9 +773,9 @@ function adShop(){const opt=`<optgroup label="個人">${V.St.map(s=>`<option val
  <label for="rwN">獎勵</label><input id="rwN" placeholder="例如：自選座位一天" maxlength="30">
  <label for="rwC">扣除靈果</label><input id="rwC" type="number" min="1" max="999" value="20" style="width:120px">
  <button class="btn gem" data-act="redeem" style="justify-self:start">兌換</button></div></section>`}
-function adMon(){return `<section class="box cerban"><div><b>抽蛋儀式</b><div class="tiny">全螢幕動畫，適合投影給全班看：每組輪流上台選蛋、敲蛋、孵化，最後全班靈獸大合照。</div></div><button class="btn pri" data-act="cer">開始抽蛋儀式</button></section><p class="mute">也可以在下面逐組抽蛋（沒有全螢幕動畫）。蛋殼顏色暗示屬性，牠會隨小組成長而進化。</p><div class="hatch">${V.G.map(g=>`<div class="box"><b>${esc(g.name)}</b>${g.mon?monSVG(g.mon.seed,g.stage,{wear:g.wear}):eggSVG(g.id.length*13+1)}
- ${g.mon?`<div class="row"><input id="nk-${esc(g.id)}" value="${esc(g.mon.nick||'')}" placeholder="${esc(gene(g.mon.seed).names[g.stage-1])}" style="width:140px" aria-label="暱稱"><button class="btn sm" data-rename="${esc(g.id)}">改名</button></div>${role==='teacher'?`<button class="btn sm" data-egg="${esc(g.id)}">重新抽蛋</button>`:''}`:`<button class="btn pri" data-egg="${esc(g.id)}">抽蛋</button>`}</div>`).join('')||'<p class="mute">請先到「管理」建立小組。</p>'}</div>`}
-function adLog(){const list=V.evs.filter(e=>e.ty!=='hatch').slice(0,40);return `<section class="box"><h3>最近紀錄</h3><p class="tiny">按錯了？按「撤銷」會把分數或靈果還原。</p>${list.length?`<ul class="feed">${list.map(e=>`<li><time>${fmtT(e.t)}</time><span style="flex:1">${evText(e)}</span><button class="btn sm" data-undo="${esc(e.i)}" data-d="${esc(e.d)}">撤銷</button></li>`).join('')}</ul>`:'<p class="mute">沒有紀录。</p>'}</section>`}
+function adMon(){return `${reqAdminHTML()}<section class="box cerban"><div><b>抽蛋儀式</b><div class="tiny">全螢幕動畫，適合投影給全班看：每組輪流上台選蛋、敲蛋、孵化，最後全班靈獸大合照。</div></div><button class="btn pri" data-act="cer">開始抽蛋儀式</button></section><p class="mute">也可以在下面逐組抽蛋（沒有全螢幕動畫）。蛋殼顏色暗示屬性，牠會隨小組成長而進化。</p><div class="hatch">${V.G.map(g=>`<div class="box"><b>${esc(g.name)}</b>${g.mon?monSVG(g.mon,g.stage,{wear:g.wear}):eggSVG(g.id.length*13+1)}
+ ${g.mon?`<div class="row"><input id="nk-${esc(g.id)}" value="${esc(g.mon.nick||'')}" placeholder="${esc(gene(g.mon).names[g.stage-1])}" style="width:140px" aria-label="暱稱"><button class="btn sm" data-rename="${esc(g.id)}">改名 <i class="fr"></i>${costOf('nick')}</button>${role==='teacher'?`<button class="btn sm" data-rename="${esc(g.id)}" data-free="1" title="老師更正錯字，不扣靈果">免費更正</button>`:''}</div>${role==='teacher'?`<button class="btn sm" data-egg="${esc(g.id)}">重新抽蛋</button>`:''}`:`<button class="btn pri" data-egg="${esc(g.id)}">抽蛋</button>`}</div>`).join('')||'<p class="mute">請先到「管理」建立小組。</p>'}</div>`}
+function adLog(){const list=V.evs.filter(e=>e.ty!=='hatch').slice(0,40);return `<section class="box"><h3>最近紀錄</h3><p class="tiny">按錯了？按「撤銷」會把分數或靈果還原。</p>${list.length?`<ul class="feed">${list.map(e=>`<li><time>${fmtT(e.t)}</time><span style="flex:1">${evText(e)}</span>${e.ty==='shop'?'':`<button class="btn sm" data-undo="${esc(e.i)}" data-d="${esc(e.d)}">撤銷</button>`}</li>`).join('')}</ul>`:'<p class="mute">沒有紀录。</p>'}</section>`}
 function adSet(){const c=V.c,ln=a=>a.map(x=>x.n+' '+x.p).join('\n');
  return `<section class="box"><h3>班別</h3><div class="row"><input id="cName" value="${esc(c.name)}" aria-label="班名"><button class="btn" data-act="cname">改名</button><button class="btn" data-act="mk-class">新增另一班</button><button class="btn" data-act="mk-demo">載入示範班</button><button class="btn sp" data-act="del-class" style="color:var(--bad)">刪除此班</button></div></section>
  <section class="box" style="margin-top:16px"><h3>小組</h3><div class="row" style="margin-bottom:10px"><button class="btn" data-act="add-group">新增一組</button><input id="nG" type="number" min="1" max="12" value="6" style="width:80px" aria-label="組數"><button class="btn" data-act="mk-groups">補足至此組數</button><button class="btn" data-act="shuffle">把未分組學生隨機分組</button></div>
@@ -775,7 +784,7 @@ function adSet(){const c=V.c,ln=a=>a.map(x=>x.n+' '+x.p).join('\n');
  <div class="scroll"><table><tr><th>學號</th><th>姓名</th><th>小組</th><th>經驗</th><th>靈果</th><th></th></tr>${V.St.map(s=>`<tr><td><input data-sf="no" data-sid="${esc(s.id)}" value="${esc(s.no)}" style="width:64px" aria-label="學號"></td><td><input data-sf="name" data-sid="${esc(s.id)}" value="${esc(s.name)}" style="width:120px" aria-label="姓名"></td><td><select data-sf="gid" data-sid="${esc(s.id)}" aria-label="小組"><option value="">未分組</option>${V.G.map(g=>`<option value="${esc(g.id)}"${g.id===s.gid?' selected':''}>${esc(g.name)}</option>`).join('')}</select></td><td>${s.exp||0}</td><td>${s.gem||0}</td><td><button class="btn sm" data-dels="${esc(s.id)}">刪除</button></td></tr>`).join('')}</table></div></section>
  <section class="box" style="margin-top:16px"><h3>規則設定</h3><p class="tiny">每行一項：名稱 分數。</p>
  <div class="two" style="margin-top:0"><div><label for="t-cls">小組課堂表現</label><textarea id="t-cls">${esc(ln(c.cats.cls))}</textarea><label for="t-task">小組任務</label><textarea id="t-task">${esc(ln(c.cats.task))}</textarea></div><div><label for="t-per">個人加分</label><textarea id="t-per">${esc(ln(c.cats.per))}</textarea></div></div>
- <div class="row"><label>成獸 Lv <input id="e1" type="number" value="${c.evo[0]}" style="width:70px"></label><label>神獸 Lv <input id="e2" type="number" value="${c.evo[1]}" style="width:70px"></label><label>組員貢獻倍數 <input id="mu" type="number" step="0.5" value="${c.mult}" style="width:70px"></label><label>抽卡價 <input id="cc" type="number" value="${c.cost.card}" style="width:70px"></label><label>扭蛋價 <input id="ca" type="number" value="${c.cost.acc}" style="width:70px"></label><label>學生每日自抽上限 <input id="dl" type="number" min="0" value="${c.daily??10}" style="width:70px"></label></div>
+ <div class="row"><label>成獸 Lv <input id="e1" type="number" value="${c.evo[0]}" style="width:70px"></label><label>神獸 Lv <input id="e2" type="number" value="${c.evo[1]}" style="width:70px"></label><label>組員貢獻倍數 <input id="mu" type="number" step="0.5" value="${c.mult}" style="width:70px"></label><label>抽卡價 <input id="cc" type="number" value="${c.cost.card}" style="width:70px"></label><label>扭蛋價 <input id="ca" type="number" value="${c.cost.acc}" style="width:70px"></label><label>換形象價 <input id="cl" type="number" value="${costOf('look')}" style="width:70px"></label><label>改組名價 <input id="cg" type="number" value="${costOf('gname')}" style="width:70px"></label><label>改暱稱價 <input id="cn" type="number" value="${costOf('nick')}" style="width:70px"></label><label>學生每日自抽上限 <input id="dl" type="number" min="0" value="${c.daily??10}" style="width:70px"></label></div>
  <div class="row" style="margin-top:8px"><label>全班目標 <input id="gn" value="${esc(c.goal.n)}" style="width:160px"></label><label>目標經驗 <input id="gt" type="number" value="${c.goal.t}" style="width:100px"></label><button class="btn pri sp" data-act="save-rules">儲存規則</button></div></section>
  <section class="box" style="margin-top:16px"><h3>${mode==='gas'?'小助手 PIN':'課室鎖 PIN'}</h3><p class="tiny">${mode==='gas'?'把小助手 PIN 交給你授權的學生，他們登入後可以加分，但不能進入「管理」。':'在投影機電腦上防止學生誤按。這只是介面鎖，真正的權限由分享設定控制。留空即取消。'}</p><div class="row"><input id="newPin" type="password" inputmode="numeric" placeholder="新 PIN（4–8 位數字）" aria-label="新 PIN"><button class="btn" data-act="set-pin">設定</button></div></section>
  ${mode==='gas'?`<section class="box" style="margin-top:16px"><h3>學生抽卡碼</h3><p class="tiny">每位學生一個 6 位碼。學生在「我的進度」輸入後，可以用自己的靈果抽成語卡，但不能加分，也不能替別人抽。抽卡碼存在試算表的隱藏工作表，其他人看不到。</p><div class="row"><button class="btn pri" data-act="show-codes">顯示抽卡碼／列印</button><button class="btn" data-act="gen-codes">替未有碼的學生生成</button><button class="btn" data-act="reset-codes" style="color:var(--bad)">全部重設</button></div></section>`:''}
@@ -784,7 +793,7 @@ function adSet(){const c=V.c,ln=a=>a.map(x=>x.n+' '+x.p).join('\n');
 /* ---------- 動作 ---------- */
 function stages(){const m={};V.G.forEach(g=>m[g.id]=[g.stage,g.L]);return m}
 function celebrate(before){const now=derive();V=now;for(const g of now.G){const b=before[g.id];if(!b||!g.mon)continue;
- if(g.stage>b[0]){const gn=gene(g.mon.seed);openModal(`<div class="big" style="text-align:center"><h2>咦？${esc(g.name)}的靈獸有變化！</h2><div class="chain"><div>${monSVG(g.mon.seed,b[0])}<div class="tiny">${esc(gn.names[b[0]-1])}</div></div><div style="display:grid;place-items:center;font:700 40px var(--fh)">→</div><div class="pop">${monSVG(g.mon.seed,g.stage,{wear:g.wear})}<div><b>${esc(gn.names[g.stage-1])}</b></div></div></div><p>恭喜！進化成${STG[g.stage-1]}！</p></div>`);return}
+ if(g.stage>b[0]){const gn=gene(g.mon);openModal(`<div class="big" style="text-align:center"><h2>咦？${esc(g.name)}的靈獸有變化！</h2><div class="chain"><div>${monSVG(g.mon,b[0])}<div class="tiny">${esc(gn.names[b[0]-1])}</div></div><div style="display:grid;place-items:center;font:700 40px var(--fh)">→</div><div class="pop">${monSVG(g.mon,g.stage,{wear:g.wear})}<div><b>${esc(gn.names[g.stage-1])}</b></div></div></div><p>恭喜！進化成${STG[g.stage-1]}！</p></div>`);return}
  if(g.L>b[1])toast(`${g.name}的靈獸升到 Lv${g.L}！`)}}
 function award(k,ids,n,p){p=Math.round(+p);if(!ids.length)return toast(k==='s'?'請先選擇學生':'請先選擇小組');if(!(p>0))return toast('分數要大於 0');
  const before=stages(),t=Date.now(),ops=[],evs=[];
@@ -814,7 +823,7 @@ function showCodes(){gs('getCodes',gasPin,cid).then(r=>{const m=JSON.parse(r||'{
 function drawAcc(gid){const path=PT('g',gid);if(!D[path])return toast('請先選擇小組');const g=clone(D[path]),cost=V.c.cost.acc;if((g.gem||0)<cost)return toast(`小組靈果不足：需要 ${cost}，現有 ${g.gem||0}`);
  const r=roll(0),pool=ACC.filter(a=>a.r===r),a=pool[rnd(pool.length)],dup=!!(g.acc?.[a.id]),ref=dup?5:0;g.acc=g.acc||{};g.acc[a.id]=(g.acc[a.id]||0)+1;g.gem=g.gem-cost+ref;if(!dup)g.wear=a.id;
  commit([{path,data:g},dayOp([{i:uid(),t:Date.now(),k:'g',id:gid,n:'扭蛋',p:0,m:-cost+ref,a:a.id,ty:'acc'}])]);const gv=V.Gm[gid];
- openModal(`<h2>${esc(g.name)} 扭到了……</h2><div class="big pop">${g.mon?monSVG(g.mon.seed,gv.stage,{wear:a.id}):''}</div><p style="text-align:center;font:700 24px var(--fh)"><span style="color:${RAR[r].c}">${RAR[r].n}</span>　${esc(a.n)}</p><p class="tiny" style="text-align:center">${dup?'已經有這件配飾，退回 5 靈果。':'已經替靈獸戴上！'}</p>`)}
+ openModal(`<h2>${esc(g.name)} 扭到了……</h2><div class="big pop">${g.mon?monSVG(g.mon,gv.stage,{wear:a.id}):''}</div><p style="text-align:center;font:700 24px var(--fh)"><span style="color:${RAR[r].c}">${RAR[r].n}</span>　${esc(a.n)}</p><p class="tiny" style="text-align:center">${dup?'已經有這件配飾，退回 5 靈果。':'已經替靈獸戴上！'}</p>`)}
 function redeem(){const v=$('#rwT')?.value,n=($('#rwN')?.value||'').trim().slice(0,30),cost=Math.round(+$('#rwC')?.value||0);
  if(!v)return toast('請先選擇學生或小組');if(!n)return toast('請輸入獎勵名稱');if(!(cost>0))return toast('靈果要大於 0');
  const [k,id]=v.split(':'),path=PT(k,id);if(!D[path])return;const d=clone(D[path]);if((d.gem||0)<cost)return toast(`靈果不足：需要 ${cost}，現有 ${d.gem||0}`);
@@ -823,6 +832,7 @@ function eggPicker(gid){const seeds=[1,2,3].map(()=>1+rnd(2e9));const g=V.Gm[gid
  openModal(`<h2>${esc(g.name)}：選一隻蛋</h2><p class="mute">每隻蛋裏的靈獸都是隨機生成的，世上獨一無二。</p><div class="eggs">${seeds.map(s=>`<button class="egg" data-eggpick="${s}" data-gid="${esc(gid)}" aria-label="選這隻蛋">${eggSVG(s)}</button>`).join('')}</div>`)}
 function hatch(gid,seed){const gn=gene(seed),E=EL[gn.el];
  openModal(`<h2 style="text-align:center">蛋裂開了！</h2><div class="big pop">${monSVG(seed,1)}</div><p style="text-align:center"><span class="tag" style="--t:${E.t}">${E.zh}屬性</span>　牠叫 <b>${esc(gn.names[0])}</b>${gn.el==='light'||gn.el==='ink'?'　✦ 稀有屬性！':''}</p>
+ <p class="tiny" style="text-align:center">現在改暱稱免費；之後再改名要用 ${costOf('nick')} 小組靈果。</p>
  <div class="row" style="justify-content:center"><input id="hn" placeholder="替牠改個暱稱（可留空）" aria-label="暱稱"><button class="btn pri" data-hatchok="${seed}" data-gid="${esc(gid)}">就是牠了！</button></div>`)}
 function bulkAdd(txt){const lines=txt.split('\n').map(x=>x.trim()).filter(Boolean),ops=[];let n=V.St.reduce((a,s)=>Math.max(a,parseInt(s.no)||0),0);
  for(const l of lines){const m=l.match(/^([0-9A-Za-z][0-9A-Za-z-]{0,7})[\s,，.、]+(.+)$/);const no=m?m[1]:String(++n),name=(m?m[2]:l).slice(0,20);ops.push({path:`${cpath()}/students/s${uid()}`,data:{no,name,gid:'',exp:0,gem:0,stats:{},cards:{},pity:0}})}
@@ -834,7 +844,7 @@ function saveRules(){const c=clone(D[cpath()]),v=id=>$('#'+id).value;
  const cls=parseList(v('t-cls')),task=parseList(v('t-task')),per=parseList(v('t-per'));
  if(!cls.length||!task.length||!per.length)return toast('每個加分列表最少要有一項');
  const e1=+v('e1'),e2=+v('e2');if(!(e1>1&&e2>e1))return toast('神獸等級要高於成獸');
- Object.assign(c,{cats:{cls,task,per},evo:[e1,e2],mult:Math.max(0,+v('mu')||0),cost:{card:Math.max(1,+v('cc')||10),acc:Math.max(1,+v('ca')||20)},goal:{n:v('gn').slice(0,30),t:Math.max(1,+v('gt')||1)},daily:Math.max(0,Math.round(+v('dl')||0))});
+ Object.assign(c,{cats:{cls,task,per},evo:[e1,e2],mult:Math.max(0,+v('mu')||0),cost:{card:Math.max(1,+v('cc')||10),acc:Math.max(1,+v('ca')||20),look:Math.max(1,+v('cl')||60),gname:Math.max(1,+v('cg')||30),nick:Math.max(1,+v('cn')||20)},goal:{n:v('gn').slice(0,30),t:Math.max(1,+v('gt')||1)},daily:Math.max(0,Math.round(+v('dl')||0))});
  commit([{path:cpath(),data:c}]);toast('規則已儲存')}
 function demo(){const id='demo'+uid().slice(-5),base='classes/'+id,ops=[],c=newClass('3A 中文（示範班）');c.demo=true;c.created=Date.now();ops.push({path:base,data:c});
  const fam='陳李張黃何林吳劉蔡鄭梁謝',giv=['子朗','曉晴','俊傑','詠琳','浩然','心怡','嘉豪','凱晴','卓謙','穎欣','柏熙','樂瑤','梓軒','芷晴','家樂','思穎','俊希','巧盈','天佑','雅琪','啟賢','慧敏','志明','珮琪','健朗','綺雯'];
@@ -851,6 +861,76 @@ function subtreeOps(prefix){return Object.keys(D).filter(k=>k===prefix||k.starts
 function switchClass(id){if(id===cid)return;cid=id;LS.set('zl-cid',id);sel.clear();gsel.clear();unlocked=SS.get('zl-unl-'+id)==='1';subClass();refresh()}
 function pickClass(){const ids=Object.keys(D).filter(k=>/^classes\/[^/]+$/.test(k)).map(k=>k.slice(8));if(cid&&ids.includes(cid))return;const r=LS.get('zl-cid');const n=ids.includes(r)?r:ids.sort()[0]||null;if(n!==cid){cid=n;unlocked=SS.get('zl-unl-'+n)==='1';subClass()}}
 
+/* ---------- 小組商店：學生用抽卡碼提出，同組過半數同意才兌換；改組名／暱稱另要老師批准（只用小組靈果） ---------- */
+const SHOPN={acc:'配飾扭蛋',look:'換精靈形象',gname:'改組名',nick:'改靈獸暱稱'};
+const COST0={card:10,acc:20,gname:30,nick:20,look:60};
+const costOf=ty=>Math.max(1,+(V.c?.cost||{})[ty]||COST0[ty]);
+const reqLive=g=>g?.req&&Date.now()-g.req.t<3*864e5?g.req:null;
+const reqText=q=>q.ty==='gname'?`改組名為「${q.data?.name||''}」`:q.ty==='nick'?`把靈獸改名為「${q.data?.nick||''}」`:SHOPN[q.ty]||'';
+// 換形象：從文字描述認出特徵字眼（後面的規則較具體，會覆蓋前面的）
+const LOOKW=[
+ [/火|炎|熔岩|太陽/,l=>{l.el='fire'},'火屬性'],[/紅/,l=>{l.el='fire';l.col=1},'紅色'],[/橙|橘/,l=>{l.el='fire';l.col=2},'橙色'],
+ [/水|海|冰|雨|魚/,l=>{l.el='water'},'水屬性'],[/藍/,l=>{l.el='water';l.col=0},'藍色'],[/天藍|水藍|淺藍|湖水|青色/,l=>{l.el='water';l.col=1},'天藍色'],[/深藍|寶藍/,l=>{l.el='water';l.col=2},'深藍色'],
+ [/木|草|葉|森林|樹|花/,l=>{l.el='wood'},'木屬性'],[/綠/,l=>{l.el='wood';l.col=0},'綠色'],[/淺綠|黃綠/,l=>{l.el='wood';l.col=1},'淺綠色'],[/青綠|薄荷|翠/,l=>{l.el='wood';l.col=2},'青綠色'],
+ [/金|黃|閃電|雷|鐵|銅/,l=>{l.el='metal';l.col=0},'金色'],[/金黃|檸檬/,l=>{l.el='metal';l.col=2},'金黃色'],
+ [/土|石|岩|沙|泥/,l=>{l.el='earth'},'土屬性'],[/啡|棕|咖啡|朱古力/,l=>{l.el='earth';l.col=0},'啡色'],[/淺啡|奶茶/,l=>{l.el='earth';l.col=2},'淺啡色'],
+ [/光|星|彩虹|神聖|祥瑞|仙/,l=>{l.el='light'},'瑞屬性'],[/紫/,l=>{l.el='light';l.col=0},'紫色'],[/粉紅|粉色|桃紅|粉/,l=>{l.el='light';l.col=1},'粉紅色'],[/夢幻|淡藍/,l=>{l.el='light';l.col=2},'夢幻藍'],
+ [/黑|暗|墨|影|夜|玄/,l=>{l.el='ink';l.col=0},'黑色'],[/灰/,l=>{l.el='ink';l.col=1},'灰色'],
+ [/圓|球/,l=>{l.body=0},'圓滾滾'],[/蛋形|橢圓/,l=>{l.body=1},'蛋形'],[/高|瘦|長身/,l=>{l.body=2},'高瘦'],[/胖|肥|寬|方|扁/,l=>{l.body=3},'胖胖'],
+ [/貓|狐|尖耳/,l=>{l.ear=0},'尖耳'],[/兔|長耳/,l=>{l.ear=1},'兔耳'],[/熊|鼠|圓耳/,l=>{l.ear=2},'圓耳'],[/呆毛|一撮毛/,l=>{l.ear=3},'呆毛'],[/無耳|沒有耳|冇耳|不要耳/,l=>{l.ear=4},'沒有耳'],
+ [/小眼|豆豆眼/,l=>{l.eye=0},'豆豆眼'],[/大眼|閃亮|可愛|萌/,l=>{l.eye=1},'大眼'],[/酷|兇|銳利|生氣|眉/,l=>{l.eye=2},'酷眼'],
+ [/笑/,l=>{l.mouth=0},'微笑'],[/貓嘴|ω|波浪嘴/,l=>{l.mouth=1},'貓嘴'],[/張口|張嘴|大笑|牙/,l=>{l.mouth=2},'張嘴'],
+ [/肚/,l=>{l.pat=0},'白肚'],[/斑點|點點|圓點|波點/,l=>{l.pat=1},'斑點'],[/條紋|斑紋|虎紋|紋/,l=>{l.pat=2},'條紋'],
+ [/角/,l=>{l.horn=1},'雙角'],[/獨角|一隻角|單角/,l=>{l.horn=0},'獨角'],[/皇冠|王冠|冠|鋸齒/,l=>{l.horn=2},'皇冠角']];
+const LOOKHINT=['紅色','藍色','綠色','金色','啡色','紫色','粉紅','黑色','圓滾滾','胖胖','高瘦','貓耳','兔耳','熊耳','呆毛','沒有耳','大眼','酷','微笑','貓嘴','張嘴','白肚','斑點','條紋','獨角','雙角','皇冠'];
+function parseLook(txt,mon){const g=gene(mon),l={el:g.el,col:Math.max(0,EL[g.el].c.indexOf(g.col)),body:g.body,ear:g.ear,eye:g.eye,mouth:g.mouth,pat:g.pat,horn:g.horn},hit=[];
+ for(const [re,f,lab] of LOOKW)if(re.test(txt)){f(l);if(!hit.includes(lab))hit.push(lab)}
+ return {l,hit}}
+const myGroup=()=>{const au=stuAuth(),me=au&&V.Sm[au.sid];return me?V.Gm[me.gid]:null};
+let LOOK=null;
+function lookModal(){const g=myGroup();if(!g?.mon)return;LOOK=null;
+ openModal(`<h2>設計新形象</h2><p class="tiny">用文字描述你們想要的靈獸，例如「紅色、兔耳、大眼、條紋」。網頁會認出下面這些字眼（按一下就會加入），其他字會忽略。畫風保持不變。</p>
+ <textarea id="lkT" maxlength="80" placeholder="描述新形象……" style="min-height:70px;width:100%"></textarea>
+ <div class="chips" style="margin:8px 0">${LOOKHINT.map(w=>`<button class="chip" data-lkw="${w}">${w}</button>`).join('')}</div>
+ <div class="lookpv"><div>${monSVG(g.mon,g.stage,{wear:g.wear})}<span class="tiny">現在</span></div><span aria-hidden="true">→</span><div id="lkPv"></div></div>
+ <p id="lkHit" class="tiny" aria-live="polite"></p>
+ <div class="row"><button class="btn gem" data-act="sq-look-go">提出 <i class="fr"></i>${costOf('look')}</button><span class="tiny">角要到成獸階段才會出現。提出後要組員過半數同意。</span></div>`);lookUpd()}
+function lookUpd(){const g=myGroup();if(!g?.mon||!$('#lkPv'))return;const {l,hit}=parseLook($('#lkT').value||'',g.mon);LOOK=hit.length?l:null;
+ $('#lkPv').innerHTML=`${monSVG({seed:g.mon.seed,look:l},g.stage,{wear:g.wear})}<span class="tiny">新形象</span>`;
+ $('#lkHit').textContent=hit.length?'認出了：'+hit.join('、'):'未認出任何特徵，試試下面的字眼。'}
+function textReqModal(ty){const g=myGroup();if(!g)return;const mx=ty==='gname'?10:12;
+ openModal(`<h2>${SHOPN[ty]}</h2><p class="tiny">${ty==='gname'?'新組名':'靈獸新暱稱'}最多 ${mx} 個字。要組員過半數同意，再由老師批准，才會扣 ${costOf(ty)} 小組靈果。</p>
+ <div class="row"><input id="rqT" maxlength="${mx}" value="${esc(ty==='gname'?g.name:(g.mon?.nick||''))}" aria-label="新名稱" style="flex:1"><button class="btn gem" data-act="sq-${ty}-go">提出 <i class="fr"></i>${costOf(ty)}</button></div>`);setTimeout(()=>$('#rqT')?.focus(),50)}
+let shopBusy=false;
+function shopCall(fn,...a){const au=stuAuth();if(!au||shopBusy)return;shopBusy=true;
+ gs(fn,au.code,...a).then(r=>{const o=JSON.parse(r||'{}');closeModal();return gasLoad().then(()=>shopResult(o))},er=>{toast(er.message||'未能完成');if(/抽卡碼/.test(er.message||''))LS.set('zl-stu','')}).finally(()=>{shopBusy=false;refresh()})}
+function shopReq(ty,data){if(ty==='look'&&!LOOK)return toast('未認出任何特徵，請再描述清楚一點');const t=$('#rqT')?.value?.trim();if((ty==='gname'||ty==='nick')&&!t)return toast('請輸入名稱');shopCall('groupReq',ty,JSON.stringify(data))}
+function shopResult(o){const g=myGroup();
+ if(o.st==='vote')return toast(`已提出，等組員同意（${o.yes} / ${o.need}）`);
+ if(o.st==='teacher')return toast('組員已同意，等待老師批准');
+ if(o.st==='rejected')return toast('提議被組員否決了');
+ if(o.st==='cancel')return toast('已取消提議');
+ if(o.st==='fail')return toast(o.msg||'未能兌換');
+ if(o.st==='done'){if(o.res?.a){const a=AM[o.res.a];return openModal(`<h2>${esc(g?.name||'')} 扭到了……</h2><div class="big pop">${g?.mon?monSVG(g.mon,g.stage,{wear:o.res.a}):''}</div><p style="text-align:center;font:700 24px var(--fh)"><span style="color:${RAR[a.r].c}">${RAR[a.r].n}</span>　${esc(a.n)}</p><p class="tiny" style="text-align:center">${o.res.dup?'已經有這件配飾，退回 5 小組靈果。':'已經替靈獸戴上！'}</p>`)}
+  return openModal(`<h2 style="text-align:center">新形象登場！</h2><div class="big pop">${g?.mon?monSVG(g.mon,g.stage,{wear:g.wear}):''}</div>`)}}
+function shopHTML(me){const g=V.Gm[me.gid];
+ if(!g)return `<section class="box" style="margin-top:16px"><h3>小組商店</h3><p class="mute">你還未分組。分組後就可以和組員一起用小組靈果兌換。</p></section>`;
+ const q=reqLive(g),n=g.mem.length,need=Math.floor(n/2)+1,gem=g.gem||0,nm=id=>V.Sm[id]?.name||'組員';let pend='';
+ if(q){const voted=q.yes.includes(me.id)||q.no.includes(me.id);
+  pend=`<div class="req"><div><b>${esc(nm(q.by))}</b> 提議：${esc(reqText(q))}　<span class="gemv"><i class="fr"></i> ${q.cost}</span></div>
+  ${q.ty==='look'&&g.mon&&q.data?.look?`<div class="lookpv"><div>${monSVG(g.mon,g.stage)}<span class="tiny">現在</span></div><span aria-hidden="true">→</span><div>${monSVG({seed:g.mon.seed,look:q.data.look},g.stage)}<span class="tiny">新形象</span></div></div>`:''}
+  ${q.st==='teacher'?'<p class="tiny" style="margin:0">組員已同意，等待老師批准。</p>':`<div class="row"><span>同意 ${q.yes.length} / ${q.need||need}　反對 ${q.no.length}</span>${voted?'<span class="tiny">你已經投票</span>':`<button class="btn pri sm" data-sv="1" data-rid="${esc(q.id)}">同意</button><button class="btn sm" data-sv="0" data-rid="${esc(q.id)}">反對</button>`}${q.by===me.id?'<button class="btn sm sp" data-act="sq-cancel">取消提議</button>':''}</div>`}</div>`}
+ const item=(ty,desc,dis)=>`<div class="shopi"><b>${SHOPN[ty]}</b><span class="tiny">${desc}</span><button class="btn gem sm" data-act="sq-${ty}" ${q||dis||gem<costOf(ty)?'disabled':''}>提出 <i class="fr"></i>${costOf(ty)}</button></div>`;
+ return `<section class="box" style="margin-top:16px"><h3>小組商店　<span class="tiny">${esc(g.name)}的小組靈果 <span class="gemv"><i class="fr"></i> ${gem}</span></span></h3>${pend}
+ <div class="shop4">${item('acc','隨機得到一件配飾')}${item('look','用文字描述，設計靈獸新形象',!g.mon)}${item('gname','組員同意後，要老師批准')}${item('nick','組員同意後，要老師批准',!g.mon)}</div>
+ <p class="tiny" style="margin:0">只可以用小組靈果，個人靈果不能用。提出後要同組過半數（${need} 人）按「同意」才會兌換。每組同一時間只可以有一個提議，三天內未決定會自動取消。</p></section>`}
+function reqDecide(gid,ok){const path=PT('g',gid),g=clone(D[path]),q=g?.req;if(!q)return;
+ if(!ok){g.req=null;commit([{path,data:g}]);return toast('已取消這個提議')}
+ if((g.gem||0)<q.cost)return toast(`小組靈果不足：需要 ${q.cost}，現有 ${g.gem||0}`);
+ let n='';if(q.ty==='gname'){n=`改組名：${g.name} → ${q.data.name}`;g.name=q.data.name}else if(q.ty==='nick'&&g.mon){n=`靈獸改名為「${q.data.nick}」`;g.mon.nick=q.data.nick}else return toast('這個提議要由組員投票完成');
+ g.gem-=q.cost;g.req=null;commit([{path,data:g},dayOp([{i:uid(),t:Date.now(),k:'g',id:gid,n,p:0,m:-q.cost,ty:'shop'}])]);toast('已批准，扣 '+q.cost+' 小組靈果')}
+function reqAdminHTML(){const rs=V.G.filter(g=>reqLive(g));if(!rs.length)return '';
+ return `<section class="box" style="margin-bottom:16px"><h3>學生小組提議</h3><ul class="feed">${rs.map(g=>{const q=g.req;return `<li><span style="flex:1"><b>${esc(g.name)}</b>　${esc(V.Sm[q.by]?.name||'組員')} 提議${esc(reqText(q))}（${q.cost} 小組靈果）　${q.st==='teacher'?'<b style="color:var(--ok)">組員已同意</b>':`投票中 ${q.yes.length} / ${q.need}`}</span>${q.st==='teacher'&&role==='teacher'?`<button class="btn pri sm" data-rq="ok" data-gid="${esc(g.id)}">批准</button>`:''}${role==='teacher'?`<button class="btn sm" data-rq="no" data-gid="${esc(g.id)}">${q.st==='teacher'?'拒絕':'取消'}</button>`:''}</li>`}).join('')}</ul></section>`}
 /* ===== 抽蛋儀式：全螢幕動畫，投影給全班看 =====
    流程：開場 → 每組（介紹組員 → 三隻蛋從天降 → 選蛋 → 敲蛋三下 → 孵化、改暱稱）→ 全班靈獸大合照 */
 const SFX={on:LS.get('zl-sfx')!=='0',ctx:null,
@@ -914,14 +994,14 @@ function cerReveal(){const s=CER.seed,gn=gene(s),E=EL[gn.el],rare=gn.el==='light
  return [`<div class="mon">${monSVG(s,1)}</div>
  <h2 class="nm" aria-label="${cerEsc(gn.names[0])}">${chars(gn.names[0],.5,.15)}</h2>
  <div class="row" style="justify-content:center;gap:14px;animation:cIn .6s .9s both"><span class="tg" style="--t:${E.t}">${E.zh}屬性</span>${rare?'<span class="rare">✦ 稀有屬性！✦</span>':''}</div>
- <p class="say" style="animation:cIn .6s 1.1s both">${cerEsc(V.Gm[CER.queue[CER.i]].name)}的靈獸誕生了！要替牠改個暱稱嗎？</p>
+ <p class="say" style="animation:cIn .6s 1.1s both">${cerEsc(V.Gm[CER.queue[CER.i]].name)}的靈獸誕生了！要替牠改個暱稱嗎？<br><span style="font-size:.8em;color:#ffe9b0">現在改名免費；之後再改要用 ${costOf('nick')} 小組靈果。</span></p>
  <div class="nick" style="animation:cIn .6s 1.3s both"><input id="cnick" maxlength="12" placeholder="${cerEsc(gn.names[0])}（可留空）" aria-label="暱稱"><button class="go" data-cx="keep">就是牠了！</button></div>`,
  `<div class="flash"></div><div class="rays"></div>${pts}`]}
 function cerFinal(){const gs=V.G.filter(g=>g.mon),cols=['#ffd36b','#ff6f61','#4dabf7','#69db7c','#b197fc','#fff'];SFX.fanfare();
  const cf=Array.from({length:70},(_,i)=>`<i class="cf" style="left:${Math.random()*100}%;--c:${cols[i%cols.length]};--dx:${(Math.random()-.5)*200}px;animation-duration:${4+Math.random()*5}s;animation-delay:${-Math.random()*8}s"></i>`).join('');
  return [`<h2 class="ttl" style="font-size:clamp(50px,8vw,110px)" aria-label="靈獸到齊">${chars('靈獸到齊',0,.14)}</h2>
  <p class="sub">${cerEsc(V.c.name)}・山海冒險正式開始！</p>
- <div class="party">${gs.map((g,i)=>`<div style="animation-delay:${.4+i*.12}s">${monSVG(g.mon.seed,g.stage,{wear:g.wear})}<b>${cerEsc(g.name)}</b><small>${cerEsc(monName(g))}</small></div>`).join('')}</div>
+ <div class="party">${gs.map((g,i)=>`<div style="animation-delay:${.4+i*.12}s">${monSVG(g.mon,g.stage,{wear:g.wear})}<b>${cerEsc(g.name)}</b><small>${cerEsc(monName(g))}</small></div>`).join('')}</div>
  <p class="say">上課表現好、交齊功課、默書進步，都會令靈獸成長進化。一起努力吧！</p>
  ${V.G.some(g=>!g.mon)?`<p class="say" style="color:#ffd36b">還有 ${V.G.filter(g=>!g.mon).length} 組未有靈獸，可以稍後再開始儀式。</p>`:''}
  <button class="go" data-cx="exit">進入遊戲</button>`,cf]}
@@ -958,7 +1038,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(d.egg)return eggPicker(d.egg);
  if(d.eggpick)return hatch(d.gid,+d.eggpick);
  if(d.hatchok){const path=PT('g',d.gid),g=clone(D[path]);g.mon={seed:+d.hatchok,nick:($('#hn').value||'').trim().slice(0,12)};g.last=Date.now();commit([{path,data:g},dayOp([{i:uid(),t:Date.now(),k:'g',id:d.gid,n:'孵化',p:0,m:0,ty:'hatch'}])]);closeModal();return toast('孵化成功！')}
- if(d.rename){const path=PT('g',d.rename),g=clone(D[path]);g.mon.nick=($('#nk-'+d.rename).value||'').trim().slice(0,12);commit([{path,data:g}]);return toast('已改名')}
+ if(d.rename){const path=PT('g',d.rename),g=clone(D[path]),nk=($('#nk-'+d.rename).value||'').trim().slice(0,12),cost=costOf('nick'),free=d.free==='1';if(!g?.mon)return;
+  if(nk===(g.mon.nick||''))return toast('名字沒有改變');if(!free&&(g.gem||0)<cost)return toast(`小組靈果不足：改名要 ${cost}，現有 ${g.gem||0}`);
+  g.mon.nick=nk;const ops=[{path,data:g}];if(!free){g.gem-=cost;ops.push(dayOp([{i:uid(),t:Date.now(),k:'g',id:d.rename,n:`靈獸改名為「${nk||gene(g.mon).names[0]}」`,p:0,m:-cost,ty:'shop'}]))}
+  commit(ops);return toast(free?'已更正（不扣靈果）':`已改名，扣 ${cost} 小組靈果`)}
+ if(d.rq)return reqDecide(d.gid,d.rq==='ok');
+ if(d.sv)return shopCall('groupVote',d.rid,d.sv==='1');
+ if(d.lkw){const t=$('#lkT');if(t){t.value=(t.value?t.value+'、':'')+d.lkw;lookUpd()}return}
  if(d.wear!==undefined&&d.gid){const path=PT('g',d.gid),g=clone(D[path]);g.wear=d.wear;commit([{path,data:g}]);return groupModal(d.gid)}
  if(d.undo)return undo(d.d,d.undo);
  if(d.delg)return confirm2(b,'g'+d.delg,()=>{const ops=[{path:PT('g',d.delg),data:null}];V.Gm[d.delg].mem.forEach(s=>{const x=clone(D[PT('s',s.id)]);x.gid='';ops.push({path:PT('s',s.id),data:x})});commit(ops)});
@@ -967,7 +1053,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
  if(d.award){const [k,id,n,p]=d.award.split('|');return award(k,[id],n,+p)}
  const a=d.act;if(!a)return;
  ({
-  'mk-class':makeClass,redeem,cer:cerOpen,'mk-demo':demo,
+  'mk-class':makeClass,redeem,cer:cerOpen,
+  'sq-acc':()=>shopReq('acc',{}),'sq-look':lookModal,'sq-look-go':()=>shopReq('look',{look:LOOK}),'sq-gname':()=>textReqModal('gname'),'sq-gname-go':()=>shopReq('gname',{name:$('#rqT').value}),
+  'sq-nick':()=>textReqModal('nick'),'sq-nick-go':()=>shopReq('nick',{nick:$('#rqT').value}),'sq-cancel':()=>shopCall('groupCancel'),'mk-demo':demo,
   selall:()=>{V.St.forEach(s=>sel.add(s.id));render()},selnone:()=>{sel.clear();render()},
   pcustom:()=>{award('s',[...sel],($('#pcN').value||'其他').trim().slice(0,20),$('#pcP').value);sel.clear()},
   gcustom:()=>{award('g',[...gsel],($('#gcN').value||'其他').trim().slice(0,20),$('#gcP').value);gsel.clear()},
@@ -1000,6 +1088,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,[data-clo
   print:()=>window.print(),
   logout:()=>{role='viewer';gasPin='';SS.set('zl-pin','');location.hash='home';render()}
  }[a]||(()=>{}))()});
+document.addEventListener('input',e=>{if(e.target.id==='lkT')lookUpd()});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(t.id==='clsSel')return switchClass(t.value);
  if(t.id==='meSel'){meSid=t.value;LS.set('zl-me-'+cid,t.value);return render()}
