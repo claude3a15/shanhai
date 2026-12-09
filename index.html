@@ -326,7 +326,7 @@ function eggSVG(seed){const g=gene(seed),E=EL[g.el];
 /* ================= 資料層 =================
    D 是「路徑 → 文件」的扁平表，三種儲存模式共用：
    cloud = Claude 網頁版的共享資料庫；gas = Google 試算表（Apps Script）；local = 只存在這部電腦的瀏覽器 */
-let needSetup=false,D={},cid=null,mode='local',role='viewer',db=null,gasPin='',pending=0,queue=Promise.resolve();
+let gasReady=false,needSetup=false,D={},cid=null,mode='local',role='viewer',db=null,gasPin='',pending=0,queue=Promise.resolve();
 let view='home',atab='p',sel=new Set(),gsel=new Set(),V=null,meSid=null,unlocked=false;
 const KEY='ziling-db-v1';
 const store={write:async()=>{}};
@@ -451,6 +451,7 @@ function rulesView(){const c=V.c,li=a=>a.map(x=>`<tr><td>${esc(x.n)}</td><td cla
 
 /* ---------- 後台 ---------- */
 function adminView(){
+ if(mode==='gas'&&!gasReady)return `<div class="box pinpad"><h2>連線中…</h2><p class="mute">正在連接 Google 試算表，請稍候。</p></div>`;
  if(!canAward()&&mode==='gas'&&needSetup)return `<div class="box pinpad"><h2>第一次設定</h2><p class="mute">請設定老師 PIN 和小助手 PIN（6–8 位數字）。設定後就不能在這裏再設定，請記好。</p><input id="pinT" type="password" inputmode="numeric" placeholder="老師 PIN" aria-label="老師 PIN"><input id="pinH" type="password" inputmode="numeric" placeholder="小助手 PIN" aria-label="小助手 PIN" style="margin-top:8px;width:100%"><button class="btn pri" data-act="init-pins" style="width:100%;margin-top:10px">設定</button></div>`;
  if(!canAward()&&mode==='gas')return `<div class="box pinpad"><h2>老師登入</h2><p class="mute">輸入老師或小助手的 PIN 碼。</p><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN"><button class="btn pri" data-act="login" style="width:100%;margin-top:10px">登入</button></div>`;
  if(!canAward())return `<div class="box empty"><h2>只限老師使用</h2><p class="mute">你現在只可以查看。如需加分權限，請老師在分享設定把你設為「Contributor」。</p></div>`;
@@ -644,7 +645,7 @@ const gs=(fn,...a)=>window.google?.script?.run?new Promise((res,rej)=>google.scr
 async function gasLoad(){const txt=await gs('load');if(pending)return;D=JSON.parse(txt||'{}');pickClass();refresh()}
 async function initGas(){mode='gas';setStatus('Google 試算表同步');store.write=ops=>gs('write',gasPin,JSON.stringify(ops));
  needSetup=!!(await gs('needsSetup').catch(()=>false));const p=SS.get('zl-pin');if(p){const r=await gs('role',p).catch(()=>'');if(r){role=r;gasPin=p}}
- await gasLoad();setInterval(()=>{if(document.visibilityState==='visible'&&!pending)gasLoad().catch(()=>{})},30000)}
+ gasReady=true;await gasLoad();setInterval(()=>{if(document.visibilityState==='visible'&&!pending)gasLoad().catch(()=>{})},30000)}
 function initLocal(note){mode='local';role='teacher';try{D=JSON.parse(LS.get(KEY)||'{}')}catch(e){D={}}store.write=async()=>LS.set(KEY,JSON.stringify(D));setStatus(note||'本機模式：資料只存在這個瀏覽器');pickClass();refresh()}
 async function initCloud(){mode='cloud';setStatus('連線中…');let user=null;try{user=await claude.use('user')}catch(e){}
  try{const ce=user?await user.canEdit():null,cw=user?await user.can('data.write'):null;role=ce?'teacher':cw===false?'viewer':'helper'}catch(e){role='helper'}
