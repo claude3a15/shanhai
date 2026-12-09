@@ -161,6 +161,7 @@ details summary{cursor:pointer;font-weight:700;padding:6px 0}
 .future{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
 .future .box{border-style:dashed}
 @media(max-width:760px){.two{grid-template-columns:1fr}.goal{grid-template-columns:1fr}.feed li time{width:78px}}
+.rtbl th,.rtbl td{text-align:left;vertical-align:top;padding:8px 10px}.rtbl tr>th:first-child{white-space:nowrap;color:var(--mute)}.rtbl tr:first-child th{font:700 20px var(--fh)}
 .shop4{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));margin:10px 0}
 .shopi{display:grid;gap:6px;align-content:start;background:var(--soft2);border:2px solid var(--soft);border-radius:12px;padding:12px}
 .shopi b{font:700 20px var(--fh)}.shopi .btn{justify-self:start}
@@ -727,14 +728,19 @@ function dexView(){const own={};V.St.forEach(s=>Object.entries(s.cards||{}).forE
 
 function rulesView(){const c=V.c,li=a=>a.map(x=>`<tr><td>${esc(x.n)}</td><td class="c" style="color:var(--ok);font-weight:700">+${x.p}</td></tr>`).join('');
  return `<h2>遊戲規則</h2>
- <section class="box"><h3>兩種點數</h3><div class="kv"><div>經驗 EXP<b style="color:var(--exp)">只加不扣</b><span class="tiny">決定等級和進化，代表你一直以來的努力。</span></div><div>靈果 <i class="fr"></i><b class="gemv">可以花</b><span class="tiny">每得 1 分同時得 1 靈果，用來抽卡、扭配飾、換獎勵。</span></div></div>
- <p>每組靈獸的經驗 = 小組分 + 組員平均個人經驗 × ${c.mult}。用平均計算，所以 3 人組和 6 人組一樣公平。</p>
+ <section class="box"><h3>兩種點數</h3><div class="kv"><div>經驗 EXP<b style="color:var(--exp)">只加不扣</b><span class="tiny">決定等級和進化，代表你一直以來的努力。</span></div><div>靈果 <i class="fr"></i><b class="gemv">可以花</b><span class="tiny">每得 1 分同時得 1 靈果。靈果分「個人」和「小組」兩種，不能互通。</span></div></div></section>
+ <section class="box" style="margin-top:16px"><h3>兩種加分</h3><div class="scroll"><table class="rtbl"><tr><th></th><th>小組加分</th><th>個人加分</th></tr>
+ <tr><th>加給誰</th><td>全組（課堂表現、分組任務）</td><td>你自己（舉手答問、交齊功課等）</td></tr>
+ <tr><th>經驗</th><td>直接加入小組靈獸的經驗</td><td>加入你的個人經驗；組員的<b>平均</b>個人經驗 × ${c.mult} 也會計入小組靈獸</td></tr>
+ <tr><th>靈果</th><td><b>小組靈果</b>：配飾扭蛋、換精靈形象、改組名、改靈獸暱稱</td><td><b>個人靈果</b>：抽成語卡、向老師換個人獎勵</td></tr></table></div>
+ <p>所以每組靈獸的經驗 = 小組分 + 組員平均個人經驗 × ${c.mult}。用平均計算，所以 3 人組和 6 人組一樣公平；你個人努力，也會幫全組靈獸成長。</p>
+ <p class="tiny">個人靈果不會變成小組靈果，小組靈果也不能拿來抽個人成語卡。</p>
  <p>靈獸在 Lv${c.evo[0]} 進化成「成獸」，Lv${c.evo[1]} 進化成「神獸」。超過 3 天沒有加分，靈獸會肚餓；超過 7 天會睡著，但永遠不會消失，加分就能叫醒牠。</p></section>
- <div class="two"><section class="box"><h3>小組：課堂表現</h3><table>${li(c.cats.cls)}</table><h3 style="margin-top:12px">小組：分組任務</h3><table>${li(c.cats.task)}</table></section>
- <section class="box"><h3>個人加分</h3><table>${li(c.cats.per)}</table></section></div>
- <div class="two"><section class="box"><h3>抽卡</h3><p>成語卡：每抽 ${c.cost.card} 靈果，十連抽 ${c.cost.card*9} 靈果。抽到重複的卡會退回 2 靈果。<br>小組配飾扭蛋：每次 ${c.cost.acc} 小組靈果。</p><h3 style="margin-top:12px">小組商店</h3><p>學生用抽卡碼登入「我的進度」，可以提出用<b>小組靈果</b>兌換：配飾扭蛋（${c.cost.acc}）、換精靈形象（${costOf('look')}）、改組名（${costOf('gname')}）、改靈獸暱稱（${costOf('nick')}）。同組過半數組員按「同意」才會兌換；改組名和暱稱還要老師批准。個人靈果不能用來買小組物品。孵化時改暱稱免費。</p>
+ <div class="two"><section class="box"><h3>小組加分：課堂表現</h3><table>${li(c.cats.cls)}</table><h3 style="margin-top:12px">小組加分：分組任務</h3><table>${li(c.cats.task)}</table></section>
+ <section class="box"><h3>個人加分項目</h3><table>${li(c.cats.per)}</table></section></div>
+ <div class="two"><section class="box"><h3>抽卡</h3><p>成語卡：每抽 ${c.cost.card} 個人靈果，十連抽 ${c.cost.card*9} 個人靈果。抽到重複的卡會退回 2 靈果。<br>小組配飾扭蛋：每次 ${c.cost.acc} 小組靈果。</p><h3 style="margin-top:12px">小組商店</h3><p>學生用抽卡碼登入「我的進度」，可以提出用<b>小組靈果</b>兌換：配飾扭蛋（${c.cost.acc}）、換精靈形象（${costOf('look')}）、改組名（${costOf('gname')}）、改靈獸暱稱（${costOf('nick')}）。同組過半數組員按「同意」才會兌換；改組名和暱稱還要老師批准。個人靈果不能用來買小組物品。孵化時改暱稱免費。</p>
  <table>${RAR.map(r=>`<tr><td><b style="color:${r.c}">${r.n}</b></td><td>${r.w}%</td></tr>`).join('')}</table><p class="tiny">保底：連續 9 次沒有 SR 或以上，第 10 次必定是 SR 或 SSR。抽卡只換收藏和配飾，不會影響分數。</p></section>
- <section class="box"><h3>獎勵兌換</h3><p>靈果可以向老師兌換獎勵，獎勵和所需靈果由老師決定。</p></section></div>
+ <section class="box"><h3>獎勵兌換</h3><p>個人或小組靈果都可以向老師兌換獎勵，獎勵和所需靈果由老師決定。</p></section></div>
  <section style="margin-top:16px"><h3>即將推出</h3><div class="future">${FUTURE.map(f=>`<div class="box"><b>${esc(f.n)}</b><p class="tiny" style="margin:4px 0 0">${esc(f.d)}</p></div>`).join('')}</div></section>`}
 
 /* ---------- 後台 ---------- */
